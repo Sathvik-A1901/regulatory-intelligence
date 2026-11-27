@@ -25,7 +25,7 @@ LLM for later phases: Anthropic API (not used yet).
 - evals/: harness.py (recall@k, MRR, stale-rate with/without as-of filter),
   run_suite.py (`--smoke` for CI, `--min-recall` gate), golden/golden.yaml (16 DRAFT
   items, none verified), golden/smoke.yaml (CI)
-- .github/workflows/evals.yml: ruff, pytest (36 tests), smoke eval gate
+- .github/workflows/evals.yml: ruff, pytest (44 tests), smoke eval gate
 
 ## First live run (2026-11-26): 1026.19 + 1026.43
 - `python -m ingest.flow --only 1026.19 --only 1026.43`: 15 versions, 18 fetches, 0 failures,
@@ -37,7 +37,7 @@ LLM for later phases: Anthropic API (not used yet).
   2. Pre-2022 versions write the heading dash as ASCII " - " not "—", which broke packed
      markers ((c)(5)(A) instead of (c)(5)(i)(A)) and created ~190 spurious supersessions
      on non-substantive version dates. Chunk count fell 631 -> 441 after the fix.
-- Not yet run: appendices on live XML, Regs B and E.
+- Not yet run: appendices other than H on live XML, Regs B and E.
 - Observed: very short list-item chunks ("Prepaid interest;") exist; consider merging
   into parent at index time if they hurt retrieval.
 - Golden set citations must still be hand-checked in eCFR before any number is published.
@@ -62,8 +62,31 @@ LLM for later phases: Anthropic API (not used yet).
   "A." under 36(a)-5.iv); chunker concatenates same-cited text.
 - Still on non-substantive dates: 89 real wording edits (e.g. LIBOR -> SOFR on 2022-04-01).
 
+## Appendix H live run (2026-11-27)
+- 12 versions, 0 failures, 86 chunks (69 in force today, 50 forms), no duplicate
+  citations in any version. Most forms are images in eCFR; 10 in-force chunks are
+  "[published in eCFR as N images; no text]" markers (findable via heading context).
+- Fixed in ingest/parse.py (regression tests in tests/test_parse.py):
+  1. <FP-1>/<FP-DASH> were skipped: the table of contents (only text naming H-1..H-12)
+     was lost. Any FP-* tag is now text, in every parser.
+  2. Citations name the form: "Appendix H to Part 1026, H-4(C), How Your Interest Rate
+     Can Change". Before, H-4(C) and H-14 sub-headings collided.
+  3. H-14's title is typeset as <FP-1> after the H-13 heading, so H-14 was filed under
+     H-13. After the first real heading, a short FP line opening with a new form id
+     starts the next form (contents lines before it are left alone).
+  4. <br> joined words: "Interestrate(%)". Now a space, in every parser.
+  5. Placeholder-only "[graphic omitted]" chunks replaced by one marker; image runs
+     collapse to one placeholder.
+  6. Text split at max_words shared one citation (the chunker glued it back); continuations
+     are "[part n]", tables "[table n]" counted separately.
+- ingest/chunk.py: standalone-hyphen and dash runs compare equal ("- -" vs "——" blank cells
+  on 2022-04-01); hyphenated words and negative numbers still differ.
+- Remaining changes on non-substantive dates are real: a TOC line added (shifts that TOC
+  part boundary) and footnotes moved into tables on 2023-10-01.
+
 ## Next steps
-1. Live run on one appendix (e.g. Appendix H model forms), then all of Reg Z.
+1. Live run on all of Reg Z (sections, appendices A-Q, Supplement I); Appendix J and K
+   (APR math, equations) are the riskiest appendices left.
 2. Week 2: full ingestion + published parse-quality report.
 3. Week 3: dense (pgvector) + BM25 (OpenSearch) hybrid with RRF, cross-encoder rerank,
    ablation table. Keep every retriever taking a RetrievalFilter.

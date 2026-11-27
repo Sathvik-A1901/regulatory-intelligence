@@ -202,3 +202,93 @@ def test_packed_comment_levels_are_split():
 def test_sentence_with_capital_letter_marker_is_not_split():
     blocks = _commentary("<HD3>5(b) X</HD3><P>1. <I>Scope.</I> See appendix. A. Smith applies.</P>")
     assert [b.citation for b in blocks] == ["Comment 5(b)-1"]
+
+
+# ---------------------------------------------------------------- regressions from the live Appendix H run
+
+APP_H = "Appendix H to Part 1026"
+
+
+def _appendix(body: str):
+    xml = f'<DIV9 N="{APP_H}" TYPE="APPENDIX"><HEAD>{APP_H}—Closed-End Model Forms and Clauses</HEAD>{body}</DIV9>'
+    return parse_unit(xml, APP_H, "appendix")[2]
+
+
+def test_fp1_table_of_contents_is_kept():
+    # Live Appendix H lists every form in <FP-1> lines; it was silently dropped.
+    blocks = _appendix("<FP-1>H-1 Credit Sale Model Form (§ 1026.18)</FP-1>"
+                       "<FP-1>H-2 Loan Model Form (§ 1026.18)</FP-1><HD1>H-4(C)—Variable Rate</HD1><P>Text.</P>")
+    assert blocks[0].citation == APP_H
+    assert blocks[0].text == "H-1 Credit Sale Model Form (§ 1026.18)\nH-2 Loan Model Form (§ 1026.18)"
+
+
+def test_appendix_citations_name_the_form_and_stay_unique():
+    # 'How Your Interest Rate Can Change' appears in both H-4(C) and H-14; both used to cite
+    # as 'Appendix H to Part 1026, How Your Interest Rate Can Change'.
+    blocks = _appendix(
+        "<HD1>H-4(C)—Variable Rate Model Clauses</HD1><P>Intro.</P>"
+        "<HD2>How Your Interest Rate Can Change</HD2><P>Model clause text.</P>"
+        "<HD1>H-14—Variable Rate Mortgage Sample</HD1>"
+        "<HD2>How Your Interest Rate Can Change</HD2><P>Sample text.</P>"
+    )
+    assert [b.citation for b in blocks] == [
+        f"{APP_H}, H-4(C)",
+        f"{APP_H}, H-4(C), How Your Interest Rate Can Change",
+        f"{APP_H}, H-14, How Your Interest Rate Can Change",
+    ]
+    assert blocks[1].heading == "How Your Interest Rate Can Change"
+    assert blocks[1].ancestors == [(f"{APP_H}, H-4(C)", "H-4(C)—Variable Rate Model Clauses")]
+
+
+def test_form_title_typeset_as_fp1_opens_the_next_form():
+    # Live: '<FP-1>H-14—Variable Rate Mortgage Sample' follows the H-13 heading, so the whole
+    # H-14 sample was filed under H-13.
+    blocks = _appendix(
+        "<FP-1>H-13 Closed-End Transaction With Demand Feature Sample</FP-1>"  # contents line
+        "<FP-1>H-14 Variable Rate Mortgage Sample</FP-1>"                    # contents line
+        "<HD1>H-13—Closed-End Transaction With Demand Feature Sample</HD1><img src='a.gif'/>"
+        "<FP-1>H-14—Variable Rate Mortgage Sample</FP-1><P>This disclosure describes the ARM.</P>"
+    )
+    assert [b.citation for b in blocks] == [APP_H, f"{APP_H}, H-13", f"{APP_H}, H-14"]
+    assert blocks[0].text.count("\n") == 1  # both contents lines stay contents
+    assert blocks[2].text == "This disclosure describes the ARM."
+
+
+def test_line_break_in_table_header_separates_words():
+    blocks = _appendix("<HD1>H-14—Sample</HD1><TABLE><TR><TH>Interest<br/>rate (%)</TH><TH>Monthly<br/>payment ($)"
+                       "</TH></TR><TR><TD>9.0</TD><TD>80.47</TD></TR></TABLE>")
+    assert blocks[0].is_table
+    assert blocks[0].text.splitlines()[0] == "| Interest rate (%) | Monthly payment ($) |"
+
+
+def test_image_only_form_is_one_marker_not_placeholder_noise():
+    blocks = _appendix("<HD1>H-15 Closed-End Graduated Payment Transaction Sample</HD1>"
+                       "<img src='a.gif'/><img src='b.gif'/>"
+                       "<HD1>H-4(K)—No-Guarantee Clause</HD1><P>There is no guarantee.</P>"
+                       "<img src='c.gif'/><img src='d.gif'/>")
+    assert [(b.citation, b.text) for b in blocks] == [
+        (f"{APP_H}, H-15", "[published in eCFR as 2 images; no text]"),
+        (f"{APP_H}, H-4(K)", "There is no guarantee.\n[graphic omitted]"),
+    ]
+    assert blocks[0].heading == "H-15 Closed-End Graduated Payment Transaction Sample"
+
+
+def test_long_appendix_text_continues_under_part_numbers():
+    # Blocks split at max_words used to share one citation, and the chunker glued them back.
+    words = " ".join(["word"] * 200)
+    blocks = _appendix(f"<HD1>H-17(A) Debt Suspension Model Clause</HD1><P>{words}</P><P>{words}</P><P>{words}</P>")
+    assert [b.citation for b in blocks] == [f"{APP_H}, H-17(A)", f"{APP_H}, H-17(A) [part 2]"]
+
+
+def test_appendix_tables_are_numbered_apart_from_text():
+    # Live 2023-10-01: eCFR moved a footnote into its table; with one shared counter every later
+    # '[part n]' renumbered and was closed as superseded.
+    blocks = _appendix("<HD1>H-14—Sample</HD1><HD2>[Example</HD2><P>The example below.</P>"
+                       "<TABLE><TR><TD>Amount</TD><TD>$10,000</TD></TR></TABLE>"
+                       "<TABLE><TR><TD>Year</TD><TD>Index</TD></TR></TABLE><img src='a.gif'/>")
+    assert [b.citation for b in blocks] == [
+        f"{APP_H}, H-14, [Example",
+        f"{APP_H}, H-14, [Example [table 1]",
+        f"{APP_H}, H-14, [Example [table 2]",
+        f"{APP_H}, H-14, [Example [part 2]",
+    ]

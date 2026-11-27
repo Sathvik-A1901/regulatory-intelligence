@@ -105,8 +105,10 @@ def _walk(el: etree._Element):
     for child in el:
         if not isinstance(child.tag, str) or child.tag in SKIP_TAGS or child.tag == "HEAD":
             continue
-        if child.tag in TEXT_TAGS or child.tag in HEADING_TAGS or child.tag in TABLE_TAGS \
-                or child.tag in GRAPHIC_TAGS:
+        # eCFR uses numbered flush-paragraph variants (FP-1, FP-2, FP-DASH) for tables of
+        # contents and form text; they hold text like FP and must not be skipped.
+        if child.tag in TEXT_TAGS or child.tag.startswith("FP-") or child.tag in HEADING_TAGS \
+                or child.tag in TABLE_TAGS or child.tag in GRAPHIC_TAGS:
             yield child
         else:
             yield from _walk(child)
@@ -326,36 +328,98 @@ def parse_commentary(unit: etree._Element, identifier: str) -> list[Block]:
 
 # ---------------------------------------------------------------- other appendices
 
+HEADING_LEVEL = {"HD1": 1, "HED": 1, "HD2": 2, "HD3": 3, "HD4": 4, "HD5": 5, "HD6": 6}
+# Form and clause designations that open an appendix entry: 'H-4(C)', 'H-25(A)', 'G-10(B)', 'K-1'
+FORM_ID_RE = re.compile(r"^([A-Z]\d?-\d+[A-Z]?(?:\([A-Za-z0-9]{1,3}\))*)(?=[\s—–-]|$)")
+GRAPHIC_PLACEHOLDER = "[graphic omitted]"
+
+
 def parse_appendix(unit: etree._Element, identifier: str, max_words: int = 350) -> list[Block]:
+    """Appendices: blocks keyed by their heading path, anchored on the form designation.
+
+    Model-form appendices reuse sub-headings ('How Your Interest Rate Can Change'
+    appears under both H-4(C) and H-14), so a citation names the form as well as the
+    sub-heading: 'Appendix H to Part 1026, H-4(C), How Your Interest Rate Can Change'.
+    Every citation is unique within a version; long runs continue as '[part 2]'.
+    """
     blocks: list[Block] = []
-    heading: str | None = None
+    heads: list[tuple[int, str]] = []  # open headings (level, text), outermost first
     buf: list[str] = []
+    seen: dict[str, int] = {}  # base citation -> blocks already emitted under it
+
+    def labels() -> list[str]:
+        out = [t for _, t in heads]
+        if out:
+            m = FORM_ID_RE.match(out[0])
+            if m:
+                out[0] = m.group(1)
+        return out
+
+    def citation(is_table: bool = False) -> str:
+        # Tables are numbered apart from text, so a table eCFR re-typesets does not
+        # renumber the text parts after it (and supersede them) in the next version.
+        base = ", ".join([identifier] + labels())
+        key = base + (" [table]" if is_table else "")
+        n = seen.get(key, 0)
+        seen[key] = n + 1
+        if is_table:
+            return f"{base} [table {n + 1}]"
+        return base if n == 0 else f"{base} [part {n + 1}]"
+
+    def ancestors() -> list[tuple[str, str]]:
+        lab = labels()
+        return [(", ".join([identifier] + lab[: i + 1]), heads[i][1]) for i in range(len(heads) - 1)]
+
+    def emit(text: str, is_table: bool = False) -> None:
+        blocks.append(Block(path=labels(), citation=citation(is_table), text=text, is_table=is_table,
+                            heading=heads[-1][1] if heads else None, ancestors=ancestors()))
 
     def flush() -> None:
-        if buf:
-            citation = f"{identifier}, {heading}" if heading else identifier
-            blocks.append(Block(path=[heading] if heading else [], citation=citation,
-                                text="\n".join(buf), heading=heading))
-            buf.clear()
+        if not buf:
+            return
+        n_graphics = buf.count(GRAPHIC_PLACEHOLDER)
+        if n_graphics == len(buf):
+            # Many forms exist in eCFR only as images. Say so once rather than emit a
+            # chunk of placeholders that can only ever match noise.
+            emit(f"[published in eCFR as {n_graphics} image{'s' if n_graphics > 1 else ''}; no text]")
+        else:
+            lines: list[str] = []
+            for t in buf:  # a run of images collapses to one marker
+                if not (t == GRAPHIC_PLACEHOLDER and lines and lines[-1] == t):
+                    lines.append(t)
+            emit("\n".join(lines))
+        buf.clear()
 
     for el in _walk(unit):
         if el.tag in GRAPHIC_TAGS:
-            buf.append("[graphic omitted]")
+            buf.append(GRAPHIC_PLACEHOLDER)
             continue
         if el.tag in TABLE_TAGS:
             flush()
             md = table_to_markdown(el)
             if md:
-                blocks.append(Block(path=[heading] if heading else [],
-                                    citation=f"{identifier}, {heading}" if heading else identifier,
-                                    text=md, is_table=True, heading=heading))
+                emit(md, is_table=True)
             continue
         text = strip_sentinels(element_text(el))
         if not text:
             continue
+        # Some form titles are typeset as flush text, not headings: live Appendix H has
+        # '<FP-1>H-14—Variable Rate Mortgage Sample' right after the H-13 heading. Once the
+        # first real heading has opened (the table of contents before it is also FP-1
+        # lines of form titles), a short line that starts with a new form designation
+        # is the next form's title.
+        form = FORM_ID_RE.match(text) if (heads and el.tag != "P" and len(text) < 200) else None
+        if form and form.group(1) != labels()[0]:
+            flush()
+            heads.clear()
+            heads.append((1, text))
+            continue
         if el.tag in HEADING_TAGS:
             flush()
-            heading = text
+            level = HEADING_LEVEL.get(el.tag, 1)
+            while heads and heads[-1][0] >= level:
+                heads.pop()
+            heads.append((level, text))
             continue
         buf.append(text)
         if sum(len(t.split()) for t in buf) >= max_words:
@@ -368,6 +432,9 @@ def parse_appendix(unit: etree._Element, identifier: str, max_words: int = 350) 
 
 def parse_unit(xml: str, identifier: str, unit_type: str) -> tuple[str, DocKind, list[Block]]:
     root = etree.fromstring(xml.encode("utf-8"), parser=etree.XMLParser(recover=True, huge_tree=True))
+    # A line break separates words: 'Interest<br>rate (%)' must not flatten to 'Interestrate'.
+    for br in root.iter("br", "BR"):
+        br.tail = " " + (br.tail or "")
     unit = find_unit(root, identifier)
     kind = classify(identifier, unit_type)
     heading = unit_heading(unit)

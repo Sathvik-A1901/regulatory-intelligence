@@ -20,7 +20,9 @@ from ingest.metadata import AccessClass, Block, Chunk, SectionVersion, make_chun
 MAX_WORDS = 300  # long paragraphs are split on sentence boundaries above this
 
 
-DASH_VARIANTS = re.compile(r"\s*(?:—|–|\s-\s|--)\s*")
+# An em or en dash, a double hyphen, or a hyphen standing alone (not joining two words:
+# 'non-recourse' is untouched). Runs collapse, so a blank cell typeset '- -' or '——' compares equal.
+DASH_VARIANTS = re.compile(r"(?:\s*(?:[—–]|--|(?<!\w)-(?!\w))\s*)+")
 BLANK_LINE = re.compile(r"_{2,}")
 
 

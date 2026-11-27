@@ -120,3 +120,11 @@ def test_real_wording_change_still_supersedes():
     ])
     old, new = sorted(chunks, key=lambda c: c.valid_from)
     assert old.valid_to == d2 and old.superseded_by == new.chunk_id
+
+
+def test_blank_cell_dash_runs_compare_equal_but_hyphenated_words_do_not():
+    from ingest.chunk import _norm
+    # Live Appendix H 2022-04-01: blank model-form cells went from '- -' to '——'.
+    assert _norm("| Term | - - . |") == _norm("| Term | ——. |")
+    assert _norm("a non-recourse loan") != _norm("a non recourse loan")
+    assert _norm("rate of -5 percent") != _norm("rate of 5 percent")
