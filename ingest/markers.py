@@ -62,7 +62,10 @@ def candidate_levels(tok: str, italic: bool) -> list[int]:
     if italic:
         if tok.isdigit():
             return [IT_DIGIT]
-        return [IT_ROMAN] if tok in ROMAN else []
+        if tok in ROMAN:
+            return [IT_ROMAN]
+        # Only numerals have italic levels. An italicized letter ('(<I>a</I>) Introduction',
+        # live Appendix J headings) is typesetting, not a level: read it as plain.
     out = []
     if _letter_index(tok) is not None:
         out.append(LOWER)
@@ -84,16 +87,51 @@ class MarkerStack:
     def path(self) -> list[str]:
         return [tok for _, tok in self.stack]
 
-    def push(self, tok: str, italic: bool = False) -> bool:
-        """Place a marker. Returns False if it fits nowhere (caller treats it as text)."""
+    def _continues(self, lvl: int, tok: str) -> bool:
+        for level, prev in self.stack:
+            if level == lvl:
+                po, to = ordinal(lvl, prev), ordinal(lvl, tok)
+                return po is not None and to == po + 1
+        return False
+
+    def _resolve_letter_or_roman(self, tok: str, next_tok: str | None, prev_text: str) -> int | None:
+        """'(i)', '(v)', '(x)' that could both continue a letter sequence and be a roman numeral.
+
+        Live 1026.3(h)(2) reads 'The transaction is for the purpose of:' then '(i) Downpayment
+        ...', '(ii) Property rehabilitation ...'. Continuing (h) -> (i) by default filed the rest
+        of paragraph (h) under a bogus '1026.3(ii)'. The next marker settles it: '(ii)' or an
+        uppercase child means roman, '(j)' or an arabic child means letter. Without a decisive
+        next marker, a list-introducing colon means a roman list is opening.
+        """
+        letter = self._continues(LOWER, tok)
+        cur = self.stack[-1][0] if self.stack else 0
+        roman = self._continues(ROMAN_L, tok) or (tok == "i" and LOWER < cur < ROMAN_L)
+        if not (letter and roman):
+            return None
+        roman_next = {v: k for k, v in ROMAN.items()}.get(ROMAN[tok] + 1)
+        letter_next = chr(ord(tok) + 1)
+        if next_tok == roman_next or (next_tok and next_tok[0].isupper()):
+            return ROMAN_L
+        if next_tok == letter_next or (next_tok and next_tok.isdigit()):
+            return LOWER
+        return ROMAN_L if prev_text.rstrip().endswith((":", "—")) else LOWER
+
+    def push(self, tok: str, italic: bool = False, next_tok: str | None = None, prev_text: str = "") -> bool:
+        """Place a marker. Returns False if it fits nowhere (caller treats it as text).
+
+        `next_tok` (the following marker) and `prev_text` (the text just before) only matter
+        for the ambiguous letter/roman tokens; see `_resolve_letter_or_roman`.
+        """
         cands = candidate_levels(tok, italic)
         if not cands:
             return False
         depth_levels = [lvl for lvl, _ in self.stack]
 
         chosen: int | None = None
+        if not italic and tok in ("i", "v", "x"):
+            chosen = self._resolve_letter_or_roman(tok, next_tok, prev_text)
         # 1. The token continues a sequence already open in the stack.
-        for lvl in cands:
+        for lvl in cands if chosen is None else []:
             if lvl in depth_levels:
                 prev = self.stack[depth_levels.index(lvl)][1]
                 po, to = ordinal(lvl, prev), ordinal(lvl, tok)
@@ -118,6 +156,10 @@ class MarkerStack:
         if chosen is None:
             cur = self.stack[-1][0] if self.stack else 0
             fits = [lvl for lvl in cands if lvl <= cur + 1]
+            # A doubled letter ('ii' = the 35th letter) only ever continues 'hh', which rule 1
+            # already handles; in the fallback it is always wrong. Read the token as roman.
+            if len(tok) == 2 and tok[0] == tok[1] and tok.islower():
+                fits = [lvl for lvl in fits if lvl != LOWER] or ([ROMAN_L] if ROMAN_L in cands else [])
             if not fits:
                 return False
             chosen = fits[0]

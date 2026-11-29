@@ -25,7 +25,7 @@ LLM for later phases: Anthropic API (not used yet).
 - evals/: harness.py (recall@k, MRR, stale-rate with/without as-of filter),
   run_suite.py (`--smoke` for CI, `--min-recall` gate), golden/golden.yaml (16 DRAFT
   items, none verified), golden/smoke.yaml (CI)
-- .github/workflows/evals.yml: ruff, pytest (44 tests), smoke eval gate
+- .github/workflows/evals.yml: ruff, pytest (52 tests), smoke eval gate
 
 ## First live run (2026-11-26): 1026.19 + 1026.43
 - `python -m ingest.flow --only 1026.19 --only 1026.43`: 15 versions, 18 fetches, 0 failures,
@@ -37,7 +37,7 @@ LLM for later phases: Anthropic API (not used yet).
   2. Pre-2022 versions write the heading dash as ASCII " - " not "—", which broke packed
      markers ((c)(5)(A) instead of (c)(5)(i)(A)) and created ~190 spurious supersessions
      on non-substantive version dates. Chunk count fell 631 -> 441 after the fix.
-- Not yet run: appendices other than H on live XML, Regs B and E.
+- Not yet run: Regs B and E.
 - Observed: very short list-item chunks ("Prepaid interest;") exist; consider merging
   into parent at index time if they hurt retrieval.
 - Golden set citations must still be hand-checked in eCFR before any number is published.
@@ -84,9 +84,36 @@ LLM for later phases: Anthropic API (not used yet).
 - Remaining changes on non-substantive dates are real: a TOC line added (shifts that TOC
   part boundary) and footnotes moved into tables on 2023-10-01.
 
+## Full Reg Z live run (2026-11-28)
+- 75 units (sections, appendices A-Q, Supplement I), 302 unit-versions, 0 fetch failures,
+  9888 chunks (9047 in force today). Reused cache; 198 new fetches.
+- Audit (every unit-version vs its raw XML): no section version loses a marked paragraph;
+  no duplicate citation outside Supplement I in any version; no citation that flips
+  between versions and back (was 16).
+- eCFR's `substantive` flag is useless for Reg Z: every unit-date has at least one row
+  marked substantive. Version problems are found by "same text, new citation" instead;
+  the 20 left are real renumberings (2019-04-01, 2020-12-28) or identical image markers.
+- Fixed (regression tests in tests/test_parse.py):
+  1. (i) after (h): '(h)(2) ... for the purpose of:' + '(i) ...' + '(ii) ...' was read as
+     letters, filing the rest of (h) under a bogus '1026.3(ii)' (also 1026.23, 1026.37).
+     Ambiguous i/v/x now look ahead at the next marker; a colon breaks ties.
+  2. Doubled letters ('ii' = 35th letter) no longer win the marker fallback.
+  3. Italic letters '(<I>a</I>)' read as plain letters (only numerals have italic levels).
+  4. Supplement I: comment number inside the italic run '<I>1. Heading.</I> i. ...' (2021);
+     packed comments in versions with no italics at all (2019-2020); unitalicized 4th-level
+     numbers that go backwards ('1.' under 'A.', 2020) or continue an italic list ('9.' after
+     '<I>8.</I>', first publication of each year's 35(b)(2)(iii) threshold).
+  5. Appendices numbered like regulation text (J, K, L, M1, parts of A/B/G/H) get paragraph
+     citations 'Appendix J to Part 1026, (b)(5)(i)' instead of positional '[part n]'
+     blocks; appendix flush at 250 words so the chunker no longer re-splits ('[part 2] [part 1]').
+- Source errors left as published: Supplement I duplicates (11(c)-2, 32(b)(1)(ii)-5.ii/iii,
+  34(b)-1, 43(e)(2)(iv)-7.iv*, 43(e)(3)(ii)-1 in 2020-10..12, 59(d)-6.i, 9(c)(2)(v)-13.i);
+  1026.42(f)(4)(iii) runs '(A) ...;(B) ...' into one paragraph, so (B) is cited as (A).
+- Limits: the audit script lives outside the repo; plain-text packed split only applies to
+  paragraphs with no italics.
+
 ## Next steps
-1. Live run on all of Reg Z (sections, appendices A-Q, Supplement I); Appendix J and K
-   (APR math, equations) are the riskiest appendices left.
+1. Live run on Regs B (1002) and E (1005), with the same audit.
 2. Week 2: full ingestion + published parse-quality report.
 3. Week 3: dense (pgvector) + BM25 (OpenSearch) hybrid with RRF, cross-encoder rerank,
    ablation table. Keep every retriever taking a RetrievalFilter.

@@ -292,3 +292,97 @@ def test_appendix_tables_are_numbered_apart_from_text():
         f"{APP_H}, H-14, [Example [table 2]",
         f"{APP_H}, H-14, [Example [part 2]",
     ]
+
+
+# ---------------------------------------------------------------- regressions from the full Reg Z run
+
+def test_i_after_h_is_roman_when_a_roman_list_follows():
+    # Live 1026.3(h)(2): '(i) Downpayment ...' then '(ii) Property rehabilitation ...' were read
+    # as letters (i), (ii) after (h), filing the rest of (h) under a bogus '1026.3(ii)'.
+    blocks = _section(
+        "<P>(h) <I>Partial exemption.</I> Text.</P><P>(1) First;</P>"
+        "<P>(2) The transaction is for the purpose of:</P>"
+        "<P>(i) Downpayment assistance;</P><P>(ii) Property rehabilitation assistance;</P>"
+        "<P>(3) Third.</P><P>(i) <I>Quality control.</I> Letter i after h.</P><P>(j) Next letter.</P>",
+        "1026.3",
+    )
+    assert [b.citation for b in blocks] == [
+        "1026.3(h)", "1026.3(h)(1)", "1026.3(h)(2)", "1026.3(h)(2)(i)", "1026.3(h)(2)(ii)",
+        "1026.3(h)(3)", "1026.3(i)", "1026.3(j)",
+    ]
+
+
+def test_i_after_h_with_no_decisive_lookahead_uses_the_colon():
+    blocks = _section("<P>(h) Rules.</P><P>(1) The following apply:</P><P>(i) Only item.</P>", "1026.3")
+    assert blocks[-1].citation == "1026.3(h)(1)(i)"
+    blocks = _section("<P>(h) Rules.</P><P>(1) First rule.</P><P>(i) <I>Next.</I> Letter.</P>", "1026.3")
+    assert blocks[-1].citation == "1026.3(i)"
+
+
+def test_doubled_letter_never_wins_the_fallback_over_roman():
+    s = MarkerStack()
+    for tok in ["a", "1", "i"]:
+        s.push(tok)
+    s.stack = [s.stack[0]]  # (a) open, no roman sequence to continue
+    assert s.push("ii") and s.stack[-1][0] != 1  # not the 35th lowercase letter
+
+
+def test_comment_number_inside_italic_run():
+    # Live 52(b)(1)(ii)-1 (2021): '<I>1. Multiple violations of same type.</I> i. <I>Same ...</I>'
+    blocks = _commentary("<HD3>52(b)(1)(ii) Safe harbors</HD3>"
+                         "<P><I>1. Multiple violations of same type.</I> i. <I>Same cycle.</I> Text.</P>"
+                         "<P>A. <I>Late payments.</I> More.</P>")
+    assert [b.citation for b in blocks] == [
+        "Comment 52(b)(1)(ii)-1", "Comment 52(b)(1)(ii)-1.i", "Comment 52(b)(1)(ii)-1.i.A",
+    ]
+
+
+def test_comment_packed_in_plain_text_when_version_has_no_italics():
+    # Live 52(b)(1)(ii)-1 (2019-2020) has no italics at all; it used to lose the -1.i level.
+    blocks = _commentary("<HD3>52(b)(1)(ii) Safe harbors</HD3>"
+                         "<P>1. Multiple violations of same type. i. Same billing cycle. Text.</P>"
+                         "<P>A. Late payments. More.</P>")
+    assert [b.citation for b in blocks] == [
+        "Comment 52(b)(1)(ii)-1", "Comment 52(b)(1)(ii)-1.i", "Comment 52(b)(1)(ii)-1.i.A",
+    ]
+
+
+def test_unitalicized_fourth_level_numbers():
+    # 2020 versions lost the italics on '<I>1.</I>' under 'A.' (duplicated comment 3(b)-1);
+    # each year's new item in 35(b)(2)(iii)-1.iii.E is first published as plain '9.'.
+    blocks = _commentary(
+        "<HD3>3(b) Threshold</HD3><P>1. One.</P><P>4. <I>Open-end credit.</I></P>"
+        "<P>i. <I>Qualifying.</I> Text.</P><P>A. The creditor makes:</P><P>1. Assume one.</P>"
+        "<P>2. Assume two.</P><P>5. Five.</P>"
+        "<HD3>35(b)(2)(iii) Rural</HD3><P>1. <I>Thresholds.</I></P><P>iii. Years.</P><P>E. Assets.</P>"
+        "<P><I>8.</I> For 2020.</P><P>9. For 2021.</P><P>2. <I>Next comment.</I></P>"
+    )
+    assert [b.citation for b in blocks] == [
+        "Comment 3(b)-1", "Comment 3(b)-4", "Comment 3(b)-4.i", "Comment 3(b)-4.i.A",
+        "Comment 3(b)-4.i.A.1", "Comment 3(b)-4.i.A.2", "Comment 3(b)-5",
+        "Comment 35(b)(2)(iii)-1", "Comment 35(b)(2)(iii)-1.iii", "Comment 35(b)(2)(iii)-1.iii.E",
+        "Comment 35(b)(2)(iii)-1.iii.E.8", "Comment 35(b)(2)(iii)-1.iii.E.9", "Comment 35(b)(2)(iii)-2",
+    ]
+
+
+def test_appendix_paragraphs_get_paragraph_citations():
+    # Live Appendix J/K (APR and TALC math) number paragraphs like regulation text. They were cut
+    # by word count into positional '[part n]' blocks that shifted whenever earlier text changed.
+    ident = "Appendix J to Part 1026"
+    xml = (f'<DIV9 N="{ident}" TYPE="APPENDIX"><HEAD>{ident}—Annual Percentage Rate Computations</HEAD>'
+           "<HD1>(<I>a</I>) Introduction</HD1><P>(1) Section 1026.22(a) provides.</P><P>(2) Actuarial.</P>"
+           "<HD1>(<I>b</I>) Instructions and Equations</HD1><HD2>(1) General Rule</HD2><P>The rate is.</P>"
+           "<HD2>(3) Definitions of Time Intervals</HD2><P>(i) A period is.</P><P>(ii) A common period.</P>"
+           "<P>(c) <I>Examples.</I>—(1) <I>Lump-sum.</I> Assume.</P></DIV9>")
+    blocks = parse_unit(xml, ident, "appendix")[2]
+    assert [b.citation for b in blocks] == [
+        f"{ident}, (a)(1)", f"{ident}, (a)(2)", f"{ident}, (b)(1)", f"{ident}, (b)(3)(i)",
+        f"{ident}, (b)(3)(ii)", f"{ident}, (c)(1)",
+    ]
+    assert blocks[3].heading == "(3) Definitions of Time Intervals"
+    assert blocks[5].text == "Assume."
+
+
+def test_italic_letter_marker_reads_as_plain():
+    s = MarkerStack()
+    assert s.push("a", italic=True) and s.path() == ["a"]

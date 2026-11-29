@@ -140,7 +140,19 @@ def parse_section(unit: etree._Element, identifier: str) -> list[Block]:
             blocks.append(Block(path=path, citation=cite(path), text=text, is_table=is_table,
                                 heading=headings.get(tuple(path)), ancestors=ancestors(path)))
 
-    for el in _walk(unit):
+    elements = list(_walk(unit))
+    texts = [element_text(e) if e.tag not in TABLE_TAGS and e.tag not in GRAPHIC_TAGS else "" for e in elements]
+    marker_runs = [split_leading_markers(t) if e.tag == "P" else [] for e, t in zip(elements, texts, strict=True)]
+    # For each element, the first marker of the next marked paragraph: the lookahead that
+    # resolves '(i)' as a letter or a roman numeral.
+    next_first: list[str | None] = [None] * len(elements)
+    upcoming = None
+    for k in range(len(elements) - 1, -1, -1):
+        next_first[k] = upcoming
+        if marker_runs[k]:
+            upcoming = marker_runs[k][0][0]
+
+    for k, el in enumerate(elements):
         if el.tag in TABLE_TAGS:
             md = table_to_markdown(el)
             if md:
@@ -154,14 +166,17 @@ def parse_section(unit: etree._Element, identifier: str) -> list[Block]:
                 append_to_last(f"## {text}")
             continue
 
-        text = element_text(el)
+        text = texts[k]
         if not text:
             continue
-        markers = split_leading_markers(text) if el.tag == "P" else []
+        markers = marker_runs[k]
         accepted_end = 0
         last_heading = None
-        for tok, italic, heading, _start, end in markers:
-            if not stack.push(tok, italic):
+        prev_text = blocks[-1].text if blocks else ""
+        for j, (tok, italic, heading, _start, end) in enumerate(markers):
+            nxt = markers[j + 1][0] if j + 1 < len(markers) else next_first[k]
+            before = prev_text if j == 0 else (markers[j - 1][2] or "")
+            if not stack.push(tok, italic, next_tok=nxt, prev_text=before):
                 break
             accepted_end = end
             last_heading = heading
@@ -218,6 +233,9 @@ def _comment_marker(raw: str) -> tuple[int, str, str] | None:
 
 FIRST_OF_LEVEL = {ROMAN_L: "i", UPPER: "A", IT_DIGIT: "1"}
 LEAD_HEADING_RE = re.compile(EMPH + r"([^" + EMPH + r"]{1,200}[.:])" + EMPH + r"\s+")
+# A short capitalized heading in plain text, then the first marker of the next level.
+PLAIN_HEADING_RE = re.compile(r"([A-Z][^.:;" + EMPH + r"]{2,80}[.:])\s+(?=(?:i|A)\.\s)")
+MARKER_IN_ITALIC_RE = re.compile(r"^" + EMPH + r"(\d{1,3}|[ivx]{1,6}|[A-Z])\.\s+([^" + EMPH + r"]+)" + EMPH)
 MERGED_HEADING_RE = re.compile(
     r"^" + EMPH + r"([^" + EMPH + r"]{1,200}?[.:])\s+(i|A)\.\s+([^" + EMPH + r"]{1,200}[.:])" + EMPH)
 
@@ -231,6 +249,10 @@ def comment_markers(raw: str) -> tuple[list[tuple[int, str, str | None]], str]:
     an italic heading is followed by the first marker of the next level down, so
     ordinary sentences such as 'See comment A. above' are never cut.
     """
+    # Some versions italicize the number with its heading: '‡1. Multiple violations ...‡ i. ...'
+    # (live 52(b)(1)(ii)-1, 2021). Move the marker out of the italic run before matching;
+    # a real italic numeral ('‡1.‡ Assume ...') has no heading text inside the run.
+    raw = MARKER_IN_ITALIC_RE.sub(r"\1. " + EMPH + r"\2" + EMPH, raw, count=1)
     first = _comment_marker(raw)
     if first is None:
         return [], strip_sentinels(raw)
@@ -240,6 +262,10 @@ def comment_markers(raw: str) -> tuple[list[tuple[int, str, str | None]], str]:
         # One italic run can span both headings: '‡Reasonable ... determination. i. General.‡'
         rest = MERGED_HEADING_RE.sub(EMPH + r"\1" + EMPH + r" \2. " + EMPH + r"\3" + EMPH, rest, count=1)
         h = LEAD_HEADING_RE.match(rest)
+        if h is None and EMPH not in raw:
+            # Versions typeset with no italics at all (live 52(b)(1)(ii)-1, 2019-2020):
+            # '1. Multiple violations of same type. i. Same billing cycle ...'.
+            h = PLAIN_HEADING_RE.match(rest)
         nxt = _comment_marker(rest[h.end():]) if h else None
         if h and nxt and nxt[0] == level + 1 and nxt[1] == FIRST_OF_LEVEL.get(nxt[0]):
             found.append((level, tok, strip_sentinels(h.group(1)).strip()))
@@ -314,6 +340,20 @@ def parse_commentary(unit: etree._Element, identifier: str) -> list[Block]:
             else:
                 blocks.append(Block(path=[], citation=cite(), text=text, heading=anchor_heading))
             continue
+        level0, tok0, head0 = markers[0]
+        top = next((int(t) for lvl, t in stack if lvl == DIGIT), None)
+        if level0 == DIGIT and top is not None and stack[-1][0] >= UPPER and (
+            # Comment numbers never go backwards under one anchor. A plain '1.' inside an
+            # 'A.'/'B.' list is the fourth level with its italics lost (live 3(b)-4, 2020
+            # versions), not a second comment 1.
+            int(tok0) <= top
+            # Nor do they jump: a plain '9.' right after italic '8.' continues that list.
+            # Live 35(b)(2)(iii)-1.iii.E: each year's new item is first published unitalicized
+            # ('<P>9. For calendar year 2021 ...', 2023-01-01) and italicized later, which
+            # flipped its citation between -1.iii.E.9 and -9 across versions.
+            or (int(tok0) != top + 1 and stack[-1][0] == IT_DIGIT and int(stack[-1][1]) == int(tok0) - 1)
+        ):
+            markers[0] = (IT_DIGIT, tok0, head0)
         for i, (level, tok, packed_heading) in enumerate(markers):
             while stack and stack[-1][0] >= level:
                 stack.pop()
@@ -334,45 +374,75 @@ FORM_ID_RE = re.compile(r"^([A-Z]\d?-\d+[A-Z]?(?:\([A-Za-z0-9]{1,3}\))*)(?=[\s�
 GRAPHIC_PLACEHOLDER = "[graphic omitted]"
 
 
-def parse_appendix(unit: etree._Element, identifier: str, max_words: int = 350) -> list[Block]:
+def parse_appendix(unit: etree._Element, identifier: str, max_words: int = 250) -> list[Block]:
     """Appendices: blocks keyed by their heading path, anchored on the form designation.
 
     Model-form appendices reuse sub-headings ('How Your Interest Rate Can Change'
     appears under both H-4(C) and H-14), so a citation names the form as well as the
     sub-heading: 'Appendix H to Part 1026, H-4(C), How Your Interest Rate Can Change'.
+
+    Appendices written like regulation text (J and K: APR and TALC computations) number
+    their paragraphs (a)(1)(i); those get paragraph citations,
+    'Appendix J to Part 1026, (b)(5)(i)', from the same marker hierarchy sections use.
     Every citation is unique within a version; long runs continue as '[part 2]'.
     """
     blocks: list[Block] = []
-    heads: list[tuple[int, str]] = []  # open headings (level, text), outermost first
+    heads: list[tuple[int, str, list[str] | None]] = []  # (level, text, marker path if it has one)
     buf: list[str] = []
     seen: dict[str, int] = {}  # base citation -> blocks already emitted under it
+    stack = MarkerStack()
+    para: list[str] = []  # paragraph path of the text in `buf`
+    para_heads: dict[tuple[str, ...], str] = {}  # italic paragraph headings, for breadcrumbs
 
     def labels() -> list[str]:
-        out = [t for _, t in heads]
+        out = [t for _, t, mp in heads if mp is None]  # marker headings live in `para`
         if out:
             m = FORM_ID_RE.match(out[0])
             if m:
                 out[0] = m.group(1)
         return out
 
+    def base() -> str:
+        b = ", ".join([identifier] + labels())
+        return b + (", " + "".join(f"({t})" for t in para) if para else "")  # 'Appendix J ..., (b)(5)(i)'
+
     def citation(is_table: bool = False) -> str:
         # Tables are numbered apart from text, so a table eCFR re-typesets does not
         # renumber the text parts after it (and supersede them) in the next version.
-        base = ", ".join([identifier] + labels())
-        key = base + (" [table]" if is_table else "")
+        b = base()
+        key = b + (" [table]" if is_table else "")
         n = seen.get(key, 0)
         seen[key] = n + 1
         if is_table:
-            return f"{base} [table {n + 1}]"
-        return base if n == 0 else f"{base} [part {n + 1}]"
+            return f"{b} [table {n + 1}]"
+        return b if n == 0 else f"{b} [part {n + 1}]"
+
+    def fmt(path: list[str]) -> str:
+        return "".join(f"({t})" for t in path)
 
     def ancestors() -> list[tuple[str, str]]:
-        lab = labels()
-        return [(", ".join([identifier] + lab[: i + 1]), heads[i][1]) for i in range(len(heads) - 1)]
+        """(citation, heading) for each enclosing heading and italic paragraph heading."""
+        out: list[tuple[str, str]] = []
+        lab, k = labels(), 0
+        enclosing = heads if para else heads[:-1]  # without a paragraph, the last heading is the block's own
+        for _, text, mp in enclosing:
+            if mp is None:
+                k += 1
+            out.append((", ".join([identifier] + lab[:k]) + (", " + fmt(mp) if mp else ""), text))
+        for i in range(1, len(para)):
+            h = para_heads.get(tuple(para[:i]))
+            if h:
+                out.append((", ".join([identifier] + lab) + ", " + fmt(para[:i]), h))
+        return out
+
+    def heading_now() -> str | None:
+        if para and para_heads.get(tuple(para)):
+            return para_heads[tuple(para)]
+        return heads[-1][1] if heads else None
 
     def emit(text: str, is_table: bool = False) -> None:
-        blocks.append(Block(path=labels(), citation=citation(is_table), text=text, is_table=is_table,
-                            heading=heads[-1][1] if heads else None, ancestors=ancestors()))
+        blocks.append(Block(path=labels() + list(para), citation=citation(is_table), text=text,
+                            is_table=is_table, heading=heading_now(), ancestors=ancestors()))
 
     def flush() -> None:
         if not buf:
@@ -390,6 +460,15 @@ def parse_appendix(unit: etree._Element, identifier: str, max_words: int = 350) 
             emit("\n".join(lines))
         buf.clear()
 
+    def reset_stack() -> None:
+        """Rebuild the marker stack from the open marker headings ('(b) Instructions ...')."""
+        nonlocal stack, para
+        stack = MarkerStack()
+        marked = [mp for _, _, mp in heads if mp]
+        for t in marked[-1] if marked else []:  # the innermost marker heading's full path
+            stack.push(t)
+        para = stack.path()
+
     for el in _walk(unit):
         if el.tag in GRAPHIC_TAGS:
             buf.append(GRAPHIC_PLACEHOLDER)
@@ -400,7 +479,8 @@ def parse_appendix(unit: etree._Element, identifier: str, max_words: int = 350) 
             if md:
                 emit(md, is_table=True)
             continue
-        text = strip_sentinels(element_text(el))
+        raw = element_text(el)
+        text = strip_sentinels(raw)
         if not text:
             continue
         # Some form titles are typeset as flush text, not headings: live Appendix H has
@@ -409,18 +489,47 @@ def parse_appendix(unit: etree._Element, identifier: str, max_words: int = 350) 
         # lines of form titles), a short line that starts with a new form designation
         # is the next form's title.
         form = FORM_ID_RE.match(text) if (heads and el.tag != "P" and len(text) < 200) else None
-        if form and form.group(1) != labels()[0]:
+        if form and labels() and form.group(1) != labels()[0]:
             flush()
             heads.clear()
-            heads.append((1, text))
+            heads.append((1, text, None))
+            reset_stack()
             continue
         if el.tag in HEADING_TAGS:
             flush()
             level = HEADING_LEVEL.get(el.tag, 1)
             while heads and heads[-1][0] >= level:
                 heads.pop()
-            heads.append((level, text))
+            reset_stack()
+            marks = split_leading_markers(raw)
+            if marks and all(stack.push(t, it) for t, it, *_ in marks):
+                heads.append((level, text, stack.path()))  # '(b) Instructions and ...' -> ['b']
+            else:
+                heads.append((level, text, None))
+            reset_stack()
             continue
+        marks = split_leading_markers(raw) if el.tag == "P" else []
+        if marks:
+            trial = MarkerStack()
+            trial.stack = list(stack.stack)
+            accepted_end, accepted = 0, []
+            prev_text = buf[-1] if buf else ""
+            for t, it, h, _s, e in marks:
+                if not trial.push(t, it, prev_text=prev_text):
+                    break
+                accepted_end = e
+                accepted.append(h)
+                if h:
+                    para_heads[tuple(trial.path())] = h
+                prev_text = h or ""
+            if accepted_end:
+                flush()
+                stack = trial
+                para = stack.path()
+                body = strip_sentinels(raw[accepted_end:]).strip()
+                if body:
+                    buf.append(body)
+                continue
         buf.append(text)
         if sum(len(t.split()) for t in buf) >= max_words:
             flush()
