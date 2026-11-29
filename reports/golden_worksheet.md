@@ -26,26 +26,22 @@ Items: 16. Mechanical checks: 14 OK, 2 need review, 0 need a fix before verifica
 ## regz-le-timing
 
 **Question:** How soon after receiving a mortgage application must the creditor deliver the Loan Estimate?  
-**As of:** 2024-06-01 · **Role:** public · **Should abstain:** False · **Status:** draft  
-**Expected citations:** `1026.19(e)(1)(iii)`  
-**Answer points:** no later than the third business day after the creditor receives the application
+**As of:** 2024-06-01 · **Role:** public · **Should abstain:** False · **Status:** verified  
+**Expected citations:** `1026.19(e)(1)(iii)(A)`  
+**Answer points:** deliver or place in the mail not later than the third business day after the creditor receives the consumer's application
 
 Mechanical checks:
 
-- pass · citation_in_force: 1026.19(e)(1)(iii): 3 chunk(s) in force on 2024-06-01
-- pass · answer_points: 90% of the content words of 'no later than the third business day after the creditor receives the application' appear in the cited text
+- pass · citation_in_force: 1026.19(e)(1)(iii)(A): 1 chunk(s) in force on 2024-06-01
+- pass · answer_points: 100% of the content words of 'deliver or place in the mail not later than the third business day after the creditor receives the consumer's application' appear in the cited text
 
 eCFR on the as-of date:
 
-- `1026.19(e)(1)(iii)`: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.19#p-1026.19(e)(1)(iii)
+- `1026.19(e)(1)(iii)(A)`: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.19#p-1026.19(e)(1)(iii)(A)
 
 Cached text in force on 2024-06-01:
 
 > `1026.19(e)(1)(iii)(A)` (in force 2017-01-03 → today): The creditor shall deliver or place in the mail the disclosures required under paragraph (e)(1)(i) of this section not later than the third business day after the creditor receives the consumer's application, as defined in § 1026.2(a)(3).
->
-> `1026.19(e)(1)(iii)(B)` (in force 2017-01-03 → today): Except as set forth in paragraph (e)(1)(iii)(C) of this section, the creditor shall deliver or place in the mail the disclosures required under paragraph (e)(1)(i) of this section not later than the seventh business day before consummation of the transaction.
->
-> `1026.19(e)(1)(iii)(C)` (in force 2017-01-03 → today): For a transaction secured by a consumer's interest in a timeshare plan described in 11 U.S.C. 101(53D), paragraph (e)(1)(iii)(B) of this section does not apply.
 >
 
 Checklist:
@@ -61,7 +57,7 @@ When verified, set in golden.yaml:
   status: verified
   verified_by: <name>
   verified_on: <YYYY-MM-DD>
-  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.19#p-1026.19(e)(1)(iii)
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.19#p-1026.19(e)(1)(iii)(A)
 ```
 
 ## regz-cd-timing
