@@ -39,8 +39,8 @@ def _d(value: str | None) -> date | None:
 
 
 class ECFRClient:
-    def __init__(self, cache_dir: Path):
-        self.http = PoliteClient(cache_dir / "ecfr")
+    def __init__(self, cache_dir: Path, offline: bool = False):
+        self.http = PoliteClient(cache_dir / "ecfr", offline=offline)
 
     def versions(self, title: int, part: str, refresh: bool = True) -> list[UnitVersion]:
         """All dated versions of every section and appendix in a part.

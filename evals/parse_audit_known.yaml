@@ -1,0 +1,61 @@
+# Audit findings that are errors in the published eCFR text, not parser errors.
+# Each one was checked by hand against the raw XML in data/raw. `python -m evals.parse_audit`
+# reports these as known; anything not listed here is a new finding (exit 1 with --fail-on-new).
+# `citation` may use * and ? wildcards. An entry matches every version of the unit.
+
+# ---- Regulation Z (12 CFR 1026)
+- part: "1026"
+  check: sibling_gaps
+  unit: "1026.42"
+  citation: "1026.42(f)(4)(iii)(C)"
+  reason: "eCFR runs '(A) ...;(B) ...' into one paragraph, so (B) is read as part of (A) and (C) follows (A)"
+- part: "1026"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1026"
+  citation: "Comment 11(c)-2"
+  reason: "eCFR numbers two comments '2.' under 11(c)"
+- part: "1026"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1026"
+  citation: "Comment 32(b)(1)(ii)-5.ii*"
+  reason: "eCFR prints paragraphs ii. and iii. of 32(b)(1)(ii)-5 twice; identical text, stored once"
+- part: "1026"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1026"
+  citation: "Comment 34(b)-1"
+  reason: "eCFR numbers two comments '1.' under 34(b)"
+- part: "1026"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1026"
+  citation: "Comment 43(e)(2)(iv)-7.iv*"
+  reason: "eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow)"
+- part: "1026"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1026"
+  citation: "Comment 59(d)-6.i"
+  reason: "eCFR numbers two paragraphs 'i.' under 59(d)-6"
+- part: "1026"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1026"
+  citation: "Comment 9(c)(2)(v)-13.i"
+  reason: "eCFR numbers two paragraphs 'i.' under 9(c)(2)(v)-13"
+
+# ---- Regulation B (12 CFR 1002)
+- part: "1002"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1002"
+  citation: "Comment 107(a)(5)-*"
+  reason: "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once"
+
+# ---- Regulation E (12 CFR 1005)
+- part: "1005"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1005"
+  citation: "Comment 17(b)(2)-[12]"
+  reason: "eCFR restarts numbering '1., 2., 1., 2.' under 17(b)(2): a paragraph heading is missing"
+- part: "1005"
+  check: supplement_duplicates_latest
+  unit: "Supplement I to Part 1005"
+  citation: "Comment 32(b)(1)-*"
+  reason: "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of
+    -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined"

@@ -1,0 +1,601 @@
+{
+ "corpus_since": "2017-01-03",
+ "fingerprints": {
+  "chunks_jsonl_sha256": "d90466a9fa85a58c8415524f4011336b6c9a015f798139e3b5a63abb03ac51e9",
+  "parser_and_audit_source_sha256": "0cd260c3ccff7a7df734b37b5a380d7216312b75d1feb8644640f7a52197a015",
+  "raw_cache_files_read": 533,
+  "raw_cache_sha256": "dcacb6f8f357bb32bc64ddb12198d88a298089705989046c512e3733c60f5b1d"
+ },
+ "new_findings": 0,
+ "parts": [
+  {
+   "chunk_stats": {
+    "chunks": 9816,
+    "closed_without_successor": 245,
+    "in_force_by_kind": {
+     "appendix": 257,
+     "interpretation": 5551,
+     "regulation": 3239
+    },
+    "in_force_image_markers": 21,
+    "in_force_tables": 7,
+    "in_force_today": 9047,
+    "in_force_under_5_words": 295,
+    "in_force_words_max": 467,
+    "in_force_words_median": 43,
+    "superseded": 524
+   },
+   "findings": {
+    "doubled_text": [],
+    "duplicate_citations": [],
+    "empty_blocks": [],
+    "flip_backs": [],
+    "missing_paragraphs": [],
+    "not_cached": [],
+    "parse_errors": [],
+    "sibling_gaps": [
+     {
+      "after": "A",
+      "citation": "1026.42(f)(4)(iii)(C)",
+      "date": "2017-01-03",
+      "known": "eCFR runs '(A) ...;(B) ...' into one paragraph, so (B) is read as part of (A) and (C) follows (A)",
+      "token": "C",
+      "unit": "1026.42"
+     },
+     {
+      "after": "A",
+      "citation": "1026.42(f)(4)(iii)(C)",
+      "date": "2024-08-07",
+      "known": "eCFR runs '(A) ...;(B) ...' into one paragraph, so (B) is read as part of (A) and (C) follows (A)",
+      "token": "C",
+      "unit": "1026.42"
+     },
+     {
+      "after": "A",
+      "citation": "1026.42(f)(4)(iii)(C)",
+      "date": "2025-10-01",
+      "known": "eCFR runs '(A) ...;(B) ...' into one paragraph, so (B) is read as part of (A) and (C) follows (A)",
+      "token": "C",
+      "unit": "1026.42"
+     }
+    ],
+    "supplement_duplicates_latest": [
+     {
+      "citation": "Comment 11(c)-2",
+      "date": "2026-03-01",
+      "known": "eCFR numbers two comments '2.' under 11(c)",
+      "same_text": false,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 32(b)(1)(ii)-5.ii",
+      "date": "2026-03-01",
+      "known": "eCFR prints paragraphs ii. and iii. of 32(b)(1)(ii)-5 twice; identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 32(b)(1)(ii)-5.iii",
+      "date": "2026-03-01",
+      "known": "eCFR prints paragraphs ii. and iii. of 32(b)(1)(ii)-5 twice; identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 34(b)-1",
+      "date": "2026-03-01",
+      "known": "eCFR numbers two comments '1.' under 34(b)",
+      "same_text": false,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 43(e)(2)(iv)-7.iv",
+      "date": "2026-03-01",
+      "known": "eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow)",
+      "same_text": false,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 43(e)(2)(iv)-7.iv.A",
+      "date": "2026-03-01",
+      "known": "eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow)",
+      "same_text": false,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 43(e)(2)(iv)-7.iv.B",
+      "date": "2026-03-01",
+      "known": "eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow)",
+      "same_text": false,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 59(d)-6.i",
+      "date": "2026-03-01",
+      "known": "eCFR numbers two paragraphs 'i.' under 59(d)-6",
+      "same_text": false,
+      "unit": "Supplement I to Part 1026"
+     },
+     {
+      "citation": "Comment 9(c)(2)(v)-13.i",
+      "date": "2026-03-01",
+      "known": "eCFR numbers two paragraphs 'i.' under 9(c)(2)(v)-13",
+      "same_text": false,
+      "unit": "Supplement I to Part 1026"
+     }
+    ],
+    "units_without_text": []
+   },
+   "name": "Regulation Z (Truth in Lending)",
+   "new_findings": 0,
+   "part": "1026",
+   "reserved_units": [
+    "1026.44-1026.45",
+    "Appendix I to Part 1026",
+    "Appendix P to Part 1026"
+   ],
+   "same_text_new_citation": 20,
+   "same_text_new_citation_by_date": [
+    {
+     "count": 1,
+     "date": "2017-10-10",
+     "unit": "1026.3"
+    },
+    {
+     "count": 4,
+     "date": "2024-05-20",
+     "unit": "Appendix G to Part 1026"
+    },
+    {
+     "count": 7,
+     "date": "2019-04-01",
+     "unit": "Supplement I to Part 1026"
+    },
+    {
+     "count": 8,
+     "date": "2020-12-28",
+     "unit": "Supplement I to Part 1026"
+    }
+   ],
+   "supplement_duplicates_all_versions": 825,
+   "unit_versions": 301,
+   "unit_versions_by_kind": {
+    "appendix": 41,
+    "interpretation": 77,
+    "regulation": 183
+   },
+   "units": 78
+  },
+  {
+   "chunk_stats": {
+    "chunks": 1488,
+    "closed_without_successor": 104,
+    "in_force_by_kind": {
+     "appendix": 31,
+     "interpretation": 678,
+     "regulation": 428
+    },
+    "in_force_image_markers": 2,
+    "in_force_tables": 1,
+    "in_force_today": 1137,
+    "in_force_under_5_words": 78,
+    "in_force_words_max": 336,
+    "in_force_words_median": 42,
+    "superseded": 247
+   },
+   "findings": {
+    "doubled_text": [],
+    "duplicate_citations": [],
+    "empty_blocks": [],
+    "flip_backs": [],
+    "missing_paragraphs": [],
+    "not_cached": [],
+    "parse_errors": [],
+    "sibling_gaps": [],
+    "supplement_duplicates_latest": [
+     {
+      "citation": "Comment 107(a)(5)-1",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.i",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.ii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.iii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.iv",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.ix",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.v",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.vi",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.vii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.viii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-1.x",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-2",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-3",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-4",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-5",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-6",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.i",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.ii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.iii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.iv",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.ix",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.v",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.vi",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.vii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.viii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.x",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.xi",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.xii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-7.xiii",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     },
+     {
+      "citation": "Comment 107(a)(5)-8",
+      "date": "2026-07-21",
+      "known": "eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once",
+      "same_text": true,
+      "unit": "Supplement I to Part 1002"
+     }
+    ],
+    "units_without_text": []
+   },
+   "name": "Regulation B (Equal Credit Opportunity)",
+   "new_findings": 0,
+   "part": "1002",
+   "reserved_units": [],
+   "same_text_new_citation": 1,
+   "same_text_new_citation_by_date": [
+    {
+     "count": 1,
+     "date": "2026-07-21",
+     "unit": "Supplement I to Part 1002"
+    }
+   ],
+   "supplement_duplicates_all_versions": 62,
+   "unit_versions": 146,
+   "unit_versions_by_kind": {
+    "appendix": 22,
+    "interpretation": 16,
+    "regulation": 108
+   },
+   "units": 37
+  },
+  {
+   "chunk_stats": {
+    "chunks": 2005,
+    "closed_without_successor": 76,
+    "in_force_by_kind": {
+     "appendix": 81,
+     "interpretation": 1029,
+     "regulation": 743
+    },
+    "in_force_image_markers": 14,
+    "in_force_tables": 0,
+    "in_force_today": 1853,
+    "in_force_under_5_words": 27,
+    "in_force_words_max": 298,
+    "in_force_words_median": 44,
+    "superseded": 76
+   },
+   "findings": {
+    "doubled_text": [],
+    "duplicate_citations": [],
+    "empty_blocks": [],
+    "flip_backs": [],
+    "missing_paragraphs": [],
+    "not_cached": [],
+    "parse_errors": [],
+    "sibling_gaps": [],
+    "supplement_duplicates_latest": [
+     {
+      "citation": "Comment 17(b)(2)-1",
+      "date": "2025-10-01",
+      "known": "eCFR restarts numbering '1., 2., 1., 2.' under 17(b)(2): a paragraph heading is missing",
+      "same_text": false,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 17(b)(2)-2",
+      "date": "2025-10-01",
+      "known": "eCFR restarts numbering '1., 2., 1., 2.' under 17(b)(2): a paragraph heading is missing",
+      "same_text": false,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-2",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-2.i",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-2.ii",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-3",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-4",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-4.i",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-4.ii",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": false,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-4.iii",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-5",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": false,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-6",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-7",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-7.i",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     },
+     {
+      "citation": "Comment 32(b)(1)-7.ii",
+      "date": "2025-10-01",
+      "known": "eCFR prints comments 32(b)(1)-2 to -7 twice. Identical copies are stored once; the two copies of -4.ii and -5 differ in wording (one cites the 1005.32(b)(4) exception), so both are kept, joined",
+      "same_text": true,
+      "unit": "Supplement I to Part 1005"
+     }
+    ],
+    "units_without_text": []
+   },
+   "name": "Regulation E (Electronic Fund Transfers)",
+   "new_findings": 0,
+   "part": "1005",
+   "reserved_units": [
+    "Appendix B to Part 1005"
+   ],
+   "same_text_new_citation": 9,
+   "same_text_new_citation_by_date": [
+    {
+     "count": 2,
+     "date": "2019-04-01",
+     "unit": "1005.18"
+    },
+    {
+     "count": 7,
+     "date": "2019-04-01",
+     "unit": "Supplement I to Part 1005"
+    }
+   ],
+   "supplement_duplicates_all_versions": 55,
+   "unit_versions": 83,
+   "unit_versions_by_kind": {
+    "appendix": 8,
+    "interpretation": 8,
+    "regulation": 67
+   },
+   "units": 31
+  }
+ ]
+}

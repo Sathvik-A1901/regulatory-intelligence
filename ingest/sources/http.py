@@ -17,8 +17,17 @@ DEFAULT_CONTACT = os.environ.get("REGINTEL_CONTACT", "regintel-research (set REG
 USER_AGENT = f"regintel/0.1 (+{DEFAULT_CONTACT})"
 
 
+class CacheMiss(LookupError):
+    """Raised in offline mode for a request the disk cache has never answered."""
+
+
 class PoliteClient:
-    def __init__(self, cache_dir: Path, min_interval: float = 0.25, timeout: float = 60.0):
+    def __init__(self, cache_dir: Path, min_interval: float = 0.25, timeout: float = 60.0,
+                 offline: bool = False):
+        """`offline=True` answers only from the disk cache (even where `use_cache=False`) and
+        raises CacheMiss instead of touching the network: a re-run then sees exactly the inputs
+        the last online run saw, which is what makes ingestion and the parse audit reproducible."""
+        self.offline = offline
         self.cache_dir = cache_dir
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.min_interval = min_interval
@@ -40,9 +49,11 @@ class PoliteClient:
                  use_cache: bool = True) -> str | None:
         """Return the body, or None on 404. Retries 429/5xx with backoff."""
         path = self._cache_path(url, params, suffix)
-        if use_cache and path.exists():
+        if (use_cache or self.offline) and path.exists():
             self.hits += 1
             return path.read_text(encoding="utf-8")
+        if self.offline:
+            raise CacheMiss(f"not in cache (offline): {url} {params}")
 
         for attempt in range(5):
             wait = self.min_interval - (time.monotonic() - self._last)

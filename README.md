@@ -13,7 +13,7 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 | Week | Deliverable | State |
 |---|---|---|
 | 1 | Corpus ingestion, eval skeleton in CI | **Built.** First live run done on 1026.19 and 1026.43 (15 versions, 0 failures) |
-| 2 | Structure-aware parsing and chunking, parse-quality report | Parser built; report published after the first live run |
+| 2 | Structure-aware parsing and chunking, parse-quality report | Done: Regs Z, B, E ingested live; [parse-quality report](reports/parse_quality.md) |
 | 3 | Hybrid retrieval and reranking, ablation table | BM25 baseline only |
 | 4 | Version-aware retrieval | As-of filtering built and tested on fixtures |
 | 5 | ACL enforcement and red-team suite | Entitlement gate built; red-team suite not started |
@@ -62,6 +62,8 @@ python -m evals.run_suite --smoke                  # eval harness on the fixture
 
 python -m ingest.flow --only 1026.19 --only 1026.43   # small live run first
 python -m ingest.flow                                 # all three regulations
+python -m ingest.flow --offline                       # rebuild from data/raw only, no network
+python -m evals.parse_audit --fail-on-new             # parse-quality audit -> reports/
 python -m evals.run_suite                             # score the real corpus
 ```
 

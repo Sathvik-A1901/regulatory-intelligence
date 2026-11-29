@@ -126,7 +126,7 @@ def ingest_part(
 
 
 def run_ingest(config_path: Path, data_dir: Path, only: list[str] | None = None,
-               with_federal_register: bool = True, log=print) -> dict:
+               with_federal_register: bool = True, log=print, offline: bool = False) -> dict:
     cfg = load_corpus_config(config_path)
     since = date.fromisoformat(str(cfg["since"]))
     raw, out = data_dir / "raw", data_dir / "processed"
@@ -137,8 +137,8 @@ def run_ingest(config_path: Path, data_dir: Path, only: list[str] | None = None,
     if manifest_path.exists():
         previous = json.loads(manifest_path.read_text(encoding="utf-8")).get("units", {})
 
-    ecfr = ECFRClient(raw)
-    fr = FederalRegisterClient(raw) if with_federal_register else None
+    ecfr = ECFRClient(raw, offline=offline)
+    fr = FederalRegisterClient(raw, offline=offline) if with_federal_register else None
     all_chunks: list[Chunk] = []
     all_reports: list[UnitReport] = []
     units_manifest: dict[str, dict] = {}
@@ -194,9 +194,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data", type=Path, default=root / "data")
     ap.add_argument("--only", action="append", help="Limit to a unit identifier; repeatable")
     ap.add_argument("--no-fr", action="store_true", help="Skip the Federal Register lookup")
+    ap.add_argument("--offline", action="store_true",
+                    help="Use only data/raw (version index included); fail instead of fetching")
     args = ap.parse_args(argv)
 
-    m = run_ingest(args.config, args.data, only=args.only, with_federal_register=not args.no_fr)
+    m = run_ingest(args.config, args.data, only=args.only, with_federal_register=not args.no_fr,
+                   offline=args.offline)
     print(f"\n{m['chunks']} chunks ({m['chunks_in_force_today']} in force today); "
           f"{len(m['changed_since_last_run'])} units changed since last run; "
           f"fetched {m['http']['ecfr_fetched']}, cache hits {m['http']['ecfr_cache_hits']}")

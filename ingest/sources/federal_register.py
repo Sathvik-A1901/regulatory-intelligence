@@ -29,8 +29,8 @@ class RuleDocument:
 
 
 class FederalRegisterClient:
-    def __init__(self, cache_dir: Path):
-        self.http = PoliteClient(cache_dir / "federal_register", min_interval=0.5)
+    def __init__(self, cache_dir: Path, offline: bool = False):
+        self.http = PoliteClient(cache_dir / "federal_register", min_interval=0.5, offline=offline)
 
     def final_rules(self, title: int, part: str, since: date) -> list[RuleDocument]:
         docs: list[RuleDocument] = []

@@ -16,7 +16,8 @@ LLM for later phases: Anthropic API (not used yet).
   Supplement I citations like "Comment 19(e)(1)(iii)-1.i"
 - ingest/chunk.py: clause chunks with valid_from/valid_to, superseded_by, unchanged
   paragraphs compacted across versions, ancestor-heading breadcrumb in `context`
-- ingest/flow.py: `python -m ingest.flow [--only 1026.19] [--no-fr]` -> data/processed/
+- ingest/flow.py: `python -m ingest.flow [--only 1026.19] [--no-fr] [--offline]` -> data/processed/
+  (`--offline`: cache only, version index and Federal Register included; raises CacheMiss, never fetches)
   (chunks.jsonl, units/, manifest.json, parse_report.json)
 - retrieval/entitlements.py: the ONLY place a RetrievalFilter (role + as_of) is built;
   audit-logs every decision. Design rule enforced by tests/test_entitlements.py
@@ -25,7 +26,7 @@ LLM for later phases: Anthropic API (not used yet).
 - evals/: harness.py (recall@k, MRR, stale-rate with/without as-of filter),
   run_suite.py (`--smoke` for CI, `--min-recall` gate), golden/golden.yaml (16 DRAFT
   items, none verified), golden/smoke.yaml (CI)
-- .github/workflows/evals.yml: ruff, pytest (55 tests), smoke eval gate
+- .github/workflows/evals.yml: ruff, pytest (65 tests), smoke eval gate
 
 ## First live run (2026-11-26): 1026.19 + 1026.43
 - `python -m ingest.flow --only 1026.19 --only 1026.43`: 15 versions, 18 fetches, 0 failures,
@@ -130,13 +131,27 @@ LLM for later phases: Anthropic API (not used yet).
 - Citation changes with the same text are real amendments (Reg E 2019-04-01 prepaid rule,
   Reg B 2026-07-21 rewrite of comment 4(b)-1).
 
+## Parse-quality report (2026-11-28) - week 2 done
+- evals/parse_audit.py (the old scratch audit + flip check, now in the repo; tests in
+  tests/test_parse_audit.py). `python -m evals.parse_audit [--part 1002] [--fail-on-new]` writes
+  reports/parse_quality.md + .json. Offline only; deterministic (two runs are byte-identical);
+  report carries sha256 fingerprints of the cache files read, chunks.jsonl and ingest/ source.
+- Known eCFR source errors live in evals/parse_audit_known.yaml (part, check, unit, citation
+  glob, reason). Any gated finding not listed there is NEW and fails --fail-on-new.
+- Result: 0 new findings in Z, B, E. Known: 3 Reg Z sibling gaps (1026.42(f)(4)(iii)), current
+  Supplement I duplicates (Z 9, B 31, E 15). Reserved units with no text: 1026.44-45, App. I, P
+  (Z), App. B (E).
+- Earlier data/processed had been built with --no-fr (amending_documents empty everywhere). Rebuilt
+  with `--offline` from the cached FR responses: 3083 chunks gained amending_documents, text unchanged.
+- Audit counts differ slightly from the scratch audit: units counted with >= 1 live version;
+  'marked paragraphs' compared with blocks that have a path (the unmarked intro is not a paragraph).
+- Not in CI: the audit needs data/raw (gitignored). CI covers its checks via unit tests only.
+
 ## Next steps
-1. Week 2: published parse-quality report (move the audit script into the repo, e.g.
-   evals/parse_audit.py, and publish its numbers for all three parts).
-2. Week 3: dense (pgvector) + BM25 (OpenSearch) hybrid with RRF, cross-encoder rerank,
+1. Week 3: dense (pgvector) + BM25 (OpenSearch) hybrid with RRF, cross-encoder rerank,
    ablation table. Keep every retriever taking a RetrievalFilter.
-3. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.
-4. Week 6: corrective loop, abstention, grounded answers (Anthropic), FastAPI + MCP server.
+2. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.
+3. Week 6: corrective loop, abstention, grounded answers (Anthropic), FastAPI + MCP server.
 Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity side channel).
 
 ## Conventions
