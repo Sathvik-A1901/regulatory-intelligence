@@ -128,3 +128,18 @@ def test_blank_cell_dash_runs_compare_equal_but_hyphenated_words_do_not():
     assert _norm("| Term | - - . |") == _norm("| Term | ——. |")
     assert _norm("a non-recourse loan") != _norm("a non recourse loan")
     assert _norm("rate of -5 percent") != _norm("rate of 5 percent")
+
+
+def test_text_printed_twice_under_one_citation_is_stored_once():
+    # Live Reg B Supplement I (2026-06-30) repeats all of comment 107(a)(5); Reg E repeats 32(b)(1)-2.
+    from ingest.metadata import Block, DocKind
+    v = SectionVersion(title=12, part="1002", identifier="Supplement I to Part 1002", heading="Supplement I",
+                       kind=DocKind.INTERPRETATION, valid_from=date(2026, 6, 30), blocks=[
+                           Block(path=["1"], citation="Comment 107(a)(5)-1", text="Reporting credit type."),
+                           Block(path=["1"], citation="Comment 107(a)(5)-1", text="Reporting credit type."),
+                           Block(path=["2"], citation="Comment 17(b)(2)-2", text="First comment two."),
+                           Block(path=["2"], citation="Comment 17(b)(2)-2", text="A different comment two."),
+                       ])
+    by = {c.citation: c.text for c in chunk_versions([v])}
+    assert by["Comment 107(a)(5)-1"] == "Reporting credit type."
+    assert by["Comment 17(b)(2)-2"] == "First comment two.\nA different comment two."  # different text is kept

@@ -25,7 +25,7 @@ LLM for later phases: Anthropic API (not used yet).
 - evals/: harness.py (recall@k, MRR, stale-rate with/without as-of filter),
   run_suite.py (`--smoke` for CI, `--min-recall` gate), golden/golden.yaml (16 DRAFT
   items, none verified), golden/smoke.yaml (CI)
-- .github/workflows/evals.yml: ruff, pytest (52 tests), smoke eval gate
+- .github/workflows/evals.yml: ruff, pytest (55 tests), smoke eval gate
 
 ## First live run (2026-11-26): 1026.19 + 1026.43
 - `python -m ingest.flow --only 1026.19 --only 1026.43`: 15 versions, 18 fetches, 0 failures,
@@ -37,7 +37,7 @@ LLM for later phases: Anthropic API (not used yet).
   2. Pre-2022 versions write the heading dash as ASCII " - " not "—", which broke packed
      markers ((c)(5)(A) instead of (c)(5)(i)(A)) and created ~190 spurious supersessions
      on non-substantive version dates. Chunk count fell 631 -> 441 after the fix.
-- Not yet run: Regs B and E.
+- All three regulations have now been run live (see below).
 - Observed: very short list-item chunks ("Prepaid interest;") exist; consider merging
   into parent at index time if they hurt retrieval.
 - Golden set citations must still be hand-checked in eCFR before any number is published.
@@ -112,13 +112,31 @@ LLM for later phases: Anthropic API (not used yet).
 - Limits: the audit script lives outside the repo; plain-text packed split only applies to
   paragraphs with no italics.
 
+## Regs B and E live run (2026-11-28) - full corpus now ingested
+- `python -m ingest.flow` (all three parts; Reg Z from cache): 0 fetch failures, 13309 chunks
+  (12037 in force today). Reg B 37 units / 1488 chunks; Reg E 31 units / 2005 chunks.
+- Same audit as Reg Z, all three parts: no missing paragraphs, no duplicate citation outside
+  the Supplements, no sibling gaps, no citation flip-backs, no chunk storing doubled text.
+- Fixed (regression tests in tests/test_parse.py, tests/test_versions.py):
+  1. Reserved ranges '(k)-(l) [Reserved]' (1002.102, .107, .114, 2026-06-30) were read as (k)
+     with body '-(l) [Reserved]'; now one block '1002.102(k)-(l)' and the stack ends on (l).
+  2. A paragraph heading glued to the end of a comment ('...)<I>2(g) Business credit.</I>' in
+     Reg B Supplement I) filed all of 2(g) under 2(f); it is now split off as a heading.
+  3. Chunker: text printed twice under one citation is stored once (Reg B 2026-06-30 repeats
+     all of comment 107(a)(5); Reg E repeats 32(b)(1)-2). Reg Z lost 72 duplicate chunks, none
+     in force. Different text under one citation is still concatenated.
+- Source errors left as published: Reg E Supplement I restarts numbering '1., 2., 1., 2.' under
+  17(b)(2) (a missing heading).
+- Citation changes with the same text are real amendments (Reg E 2019-04-01 prepaid rule,
+  Reg B 2026-07-21 rewrite of comment 4(b)-1).
+
 ## Next steps
-1. Live run on Regs B (1002) and E (1005), with the same audit.
-2. Week 2: full ingestion + published parse-quality report.
-3. Week 3: dense (pgvector) + BM25 (OpenSearch) hybrid with RRF, cross-encoder rerank,
+1. Week 2: published parse-quality report (move the audit script into the repo, e.g.
+   evals/parse_audit.py, and publish its numbers for all three parts).
+2. Week 3: dense (pgvector) + BM25 (OpenSearch) hybrid with RRF, cross-encoder rerank,
    ablation table. Keep every retriever taking a RetrievalFilter.
-4. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.
-5. Week 6: corrective loop, abstention, grounded answers (Anthropic), FastAPI + MCP server.
+3. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.
+4. Week 6: corrective loop, abstention, grounded answers (Anthropic), FastAPI + MCP server.
 Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity side channel).
 
 ## Conventions

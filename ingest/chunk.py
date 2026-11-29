@@ -93,16 +93,19 @@ def chunk_versions(
             open_by_cite = {}
             continue
 
-        current: dict[str, tuple[str, str, Block]] = {}  # citation -> (text, context, block)
+        # citation -> (text pieces, context, block). The same citation twice in one version is
+        # concatenated, unless eCFR printed the same text twice: live Reg B Supplement I
+        # (2026-06-30) repeats all of comment 107(a)(5), and Reg E repeats 32(b)(1)-2.
+        collected: dict[str, tuple[list[str], str, Block]] = {}
         for b in v.blocks:
             pieces = [b.text] if b.is_table else split_long(b.text)
             for i, piece in enumerate(pieces):
                 cite = b.citation if len(pieces) == 1 else f"{b.citation} [part {i + 1}]"
-                if cite in current:  # same citation twice in one version: concatenate
-                    prev_text, ctx, pb = current[cite]
-                    current[cite] = (prev_text + "\n" + piece, ctx, pb)
-                else:
-                    current[cite] = (piece, context_for(b, v), b)
+                if cite not in collected:
+                    collected[cite] = ([piece], context_for(b, v), b)
+                elif _norm(piece) not in {_norm(t) for t in collected[cite][0]}:
+                    collected[cite][0].append(piece)
+        current = {cite: ("\n".join(ps), ctx, b) for cite, (ps, ctx, b) in collected.items()}
 
         # Close chunks whose citation vanished or whose text changed.
         for cite in list(open_by_cite):

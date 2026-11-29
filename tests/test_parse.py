@@ -386,3 +386,33 @@ def test_appendix_paragraphs_get_paragraph_citations():
 def test_italic_letter_marker_reads_as_plain():
     s = MarkerStack()
     assert s.push("a", italic=True) and s.path() == ["a"]
+
+
+# ---------------------------------------------------------------- regressions from the Reg B / Reg E runs
+
+def test_reserved_range_is_one_block_and_keeps_the_sequence():
+    # Live 1002.102 (2026-06-30): '(k)-(l) [Reserved]' was read as (k) with body '-(l) [Reserved]',
+    # so (l) never existed and (m) followed (k).
+    blocks = _section("<P>(j) <I>Gross annual revenue</I> means revenue.</P><P>(k)-(l) [Reserved]</P>"
+                      "<P>(m) <I>Minority-owned business</I> means a business.</P>"
+                      "<P>(a) <I>Data.</I></P><P>(3)-(4) [Reserved]</P><P>(5) <I>Credit type.</I> Text.</P>",
+                      "1002.102")
+    assert [(b.citation, b.text) for b in blocks][1:3] == [
+        ("1002.102(k)-(l)", "[Reserved]"),
+        ("1002.102(m)", "Minority-owned business means a business."),
+    ]
+    assert [b.citation for b in blocks][-2:] == ["1002.102(a)(3)-(4)", "1002.102(a)(5)"]
+
+
+def test_paragraph_heading_glued_to_previous_comment_is_split_off():
+    # Live Reg B Supplement I: '... incompleteness.)<I>2(g) Business credit.</I>' inside one <P>
+    # filed all of the 2(g) commentary under 2(f).
+    xml = ('<DIV9 N="Supplement I to Part 1002" TYPE="APPENDIX"><HEAD>Supplement I</HEAD>'
+           "<HD3>2(f) Application</HD3><P>1. <I>General.</I> Text ends here.)<I>2(g) Business credit.</I></P>"
+           "<P>1. <I>Definition.</I> The test for business credit.</P></DIV9>")
+    blocks = parse_unit(xml, "Supplement I to Part 1002", "appendix")[2]
+    assert [(b.citation, b.text) for b in blocks] == [
+        ("Comment 2(f)-1", "General. Text ends here.)"),
+        ("Comment 2(g)-1", "Definition. The test for business credit."),
+    ]
+    assert blocks[1].heading == "Business credit"

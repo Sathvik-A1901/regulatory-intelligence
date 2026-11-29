@@ -116,6 +116,9 @@ def _walk(el: etree._Element):
 
 # ---------------------------------------------------------------- regulation sections
 
+# A reserved run of paragraphs typeset as one: '(k)-(l) [Reserved]', '(3)-(4) [Reserved]'
+RANGE_RE = re.compile(r"^\s*\((\w{1,6})\)\s*(?:-|–|—|through)\s*\((\w{1,6})\)\s*")
+
 def parse_section(unit: etree._Element, identifier: str) -> list[Block]:
     blocks: list[Block] = []
     stack = MarkerStack()
@@ -168,6 +171,16 @@ def parse_section(unit: etree._Element, identifier: str) -> list[Block]:
 
         text = texts[k]
         if not text:
+            continue
+        rng = RANGE_RE.match(text) if el.tag == "P" else None
+        if rng and stack.push(rng.group(1), prev_text=blocks[-1].text if blocks else ""):
+            # '(k)-(l) [Reserved]' (live 1002.102, 1002.107): one block for the range, and the
+            # stack ends on (l) so the next paragraph, (m), is its sibling.
+            first = stack.path()
+            stack.push(rng.group(2))
+            blocks.append(Block(path=stack.path(), citation=cite(first[:-1]) + f"({rng.group(1)})-({rng.group(2)})",
+                                text=strip_sentinels(text[rng.end():]).strip() or "[Reserved]",
+                                ancestors=ancestors(first)))
             continue
         markers = marker_runs[k]
         accepted_end = 0
@@ -275,6 +288,28 @@ def comment_markers(raw: str) -> tuple[list[tuple[int, str, str | None]], str]:
         return found, strip_sentinels(rest)
 
 
+# A paragraph heading glued to the end of the previous comment, inside the same <P>:
+# live Reg B Supplement I ends comment 2(f)-1 with '... incompleteness.)<I>2(g) Business
+# credit.</I>', which filed all of 2(g) under 2(f).
+TRAILING_HEAD_RE = re.compile(
+    EMPH + r"\s*((?:Paragraphs?\s+)?\d+[a-z]?(?:\([^)\s]{1,6}\))+\s[^" + EMPH + r"]{1,150})" + EMPH + r"\s*$")
+
+
+def _commentary_items(unit: etree._Element):
+    """(tag, text-with-sentinels, element) in document order, splitting off a glued-on heading."""
+    for el in _walk(unit):
+        if el.tag in TABLE_TAGS or el.tag in GRAPHIC_TAGS:
+            yield el.tag, "", el
+            continue
+        raw = element_text(el)
+        m = TRAILING_HEAD_RE.search(raw) if el.tag == "P" else None
+        if m and m.start() > 0 and strip_sentinels(raw[: m.start()]).strip():
+            yield "P", raw[: m.start()], el
+            yield "HD3", m.group(1), el
+        else:
+            yield el.tag, raw, el
+
+
 def parse_commentary(unit: etree._Element, identifier: str) -> list[Block]:
     blocks: list[Block] = []
     anchor: str | None = None  # '19(e)(1)(iii)', '19', 'I' (introduction) or 'app. K(b)(9)'
@@ -294,22 +329,21 @@ def parse_commentary(unit: etree._Element, identifier: str) -> list[Block]:
         anchor, anchor_heading = a, heading or None
         stack.clear()
 
-    for el in _walk(unit):
-        if el.tag in TABLE_TAGS:
+    for tag, raw, el in _commentary_items(unit):
+        if tag in TABLE_TAGS:
             md = table_to_markdown(el)
             if md:
                 blocks.append(Block(path=[t for _, t in stack], citation=cite(), text=md, is_table=True,
                                     heading=anchor_heading))
             continue
-        if el.tag in GRAPHIC_TAGS:
+        if tag in GRAPHIC_TAGS:
             continue
-        raw = element_text(el)
         text = strip_sentinels(raw)
         if not text:
             continue
 
-        is_heading = el.tag in HEADING_TAGS
-        if is_heading or (el.tag == "P" and len(text) < 160 and
+        is_heading = tag in HEADING_TAGS
+        if is_heading or (tag == "P" and len(text) < 160 and
                           (SECTION_HEAD_RE.match(text) or PARA_HEAD_RE.match(text))
                           and _comment_marker(raw) is None):
             a = APPENDIX_HEAD_RE.match(text) if is_heading else None
