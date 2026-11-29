@@ -14,6 +14,7 @@ from rank_bm25 import BM25Okapi
 
 from ingest.metadata import Chunk
 from retrieval.entitlements import RetrievalFilter
+from retrieval.indexing import index_text
 
 TOKEN_RE = re.compile(r"[a-z0-9]+(?:\.[0-9]+)?")
 STOP = set("the a an of to and or in for on by with is are be as that this any its it at from".split())
@@ -32,9 +33,9 @@ class Hit:
 class BM25Retriever:
     name = "bm25"
 
-    def __init__(self, chunks: list[Chunk]):
+    def __init__(self, chunks: list[Chunk], aliases: dict[str, list[str]] | None = None):
         self.chunks = chunks
-        self.bm25 = BM25Okapi([tokenize(f"{c.context} {c.citation} {c.text}") for c in chunks])
+        self.bm25 = BM25Okapi([tokenize(index_text(c, aliases)) for c in chunks])
 
     def search(self, query: str, flt: RetrievalFilter, k: int = 10) -> list[Hit]:
         if not isinstance(flt, RetrievalFilter):

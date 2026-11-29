@@ -14,7 +14,7 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 |---|---|---|
 | 1 | Corpus ingestion, eval skeleton in CI | **Built.** First live run done on 1026.19 and 1026.43 (15 versions, 0 failures) |
 | 2 | Structure-aware parsing and chunking, parse-quality report | Done: Regs Z, B, E ingested live; [parse-quality report](reports/parse_quality.md) |
-| 3 | Hybrid retrieval and reranking, ablation table | BM25 baseline only |
+| 3 | Hybrid retrieval and reranking, ablation table | **In progress.** Dense, RRF hybrid, name aliases, candidate expansion and cross-encoder rerank built; [diagnostic ablation](reports/retrieval_ablation.md) on draft questions; [verification worksheet](reports/golden_worksheet.md) ready |
 | 4 | Version-aware retrieval | As-of filtering built and tested on fixtures |
 | 5 | ACL enforcement and red-team suite | Entitlement gate built; red-team suite not started |
 | 6 | Corrective loop, abstention, MCP server | Not started |
@@ -35,7 +35,7 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 
 | Metric | Target | Measured |
 |---|---|---|
-| Recall@10, BM25 baseline | — | pending first live ingestion |
+| Recall@10, all variants | — | not yet: golden items are drafts ([diagnostic ablation](reports/retrieval_ablation.md)) |
 | Stale results in top 10, as-of filter on | 0% | 0% on the smoke corpus |
 | Stale results in top 10, as-of filter off | — | reported for comparison |
 | Faithfulness (RAGAS) | ≥ 0.90 | Phase 6 |
@@ -64,7 +64,14 @@ python -m ingest.flow --only 1026.19 --only 1026.43   # small live run first
 python -m ingest.flow                                 # all three regulations
 python -m ingest.flow --offline                       # rebuild from data/raw only, no network
 python -m evals.parse_audit --fail-on-new             # parse-quality audit -> reports/
-python -m evals.run_suite                             # score the real corpus
+python -m evals.run_suite                             # score the real corpus (BM25)
+pip install -e ".[retrieval]"                          # local embedding + rerank models
+# optional GPU (NVIDIA): swap the CPU onnxruntime for the CUDA build; CPU stays the fallback
+pip uninstall -y onnxruntime; pip install "onnxruntime-gpu[cuda,cudnn]"
+python -m evals.bench_rerank --all                    # CPU vs GPU reranking -> reports/
+$env:REGINTEL_DEVICE = "cpu"                          # force CPU (default: auto = GPU if usable)
+python -m evals.run_suite --ablation --compare-baseline   # every variant, before/after -> reports/
+python -m evals.check_golden --worksheet              # golden-set checks -> reports/golden_worksheet.md
 ```
 
 Ingestion writes `data/processed/chunks.jsonl`, the parsed versions of every unit (`units/`), a `manifest.json` that records what changed since the last run, and a `parse_report.json` listing units to inspect by hand.
@@ -94,6 +101,12 @@ ingest/
 retrieval/
   entitlements.py policy decision point: the only place a filter is built
   bm25.py         baseline retriever
+  dense.py        embeddings + exact cosine search (fastembed, local ONNX)
+  hybrid.py       reciprocal rank fusion of filtered retrievers
+  indexing.py     shared index text, section-name aliases, cross-references
+  expand.py       candidate expansion before reranking
+  rerank.py       cross-encoder second stage
+  device.py       GPU if usable, CPU fallback, for the ONNX models
 api/, mcp_server/ Phase 6
 evals/
   golden/         golden.yaml (drafts), smoke.yaml (CI)

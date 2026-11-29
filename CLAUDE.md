@@ -26,7 +26,7 @@ LLM for later phases: Anthropic API (not used yet).
 - evals/: harness.py (recall@k, MRR, stale-rate with/without as-of filter),
   run_suite.py (`--smoke` for CI, `--min-recall` gate), golden/golden.yaml (16 DRAFT
   items, none verified), golden/smoke.yaml (CI)
-- .github/workflows/evals.yml: ruff, pytest (65 tests), smoke eval gate
+- .github/workflows/evals.yml: ruff, pytest (124 tests), smoke eval gate
 
 ## First live run (2026-11-26): 1026.19 + 1026.43
 - `python -m ingest.flow --only 1026.19 --only 1026.43`: 15 versions, 18 fetches, 0 failures,
@@ -147,9 +147,70 @@ LLM for later phases: Anthropic API (not used yet).
   'marked paragraphs' compared with blocks that have a path (the unmarked intro is not a paragraph).
 - Not in CI: the audit needs data/raw (gitignored). CI covers its checks via unit tests only.
 
+## Week 3 started (2026-11-28): dense, hybrid (RRF), cross-encoder rerank, ablation
+- retrieval/dense.py: DenseRetriever, exact cosine over an in-process numpy matrix; FastEmbedEmbedder
+  (BAAI/bge-small-en-v1.5, ONNX, CPU). Embeddings cached in data/processed/embeddings/ keyed by model +
+  indexed text (first full embed of 13309 chunks: ~20 min CPU; cached runs: seconds).
+- retrieval/hybrid.py: HybridRetriever, reciprocal rank fusion (k=60, depth 50 per component).
+- retrieval/rerank.py: RerankRetriever over any first stage (depth 30), FastEmbedCrossEncoder
+  (Xenova/ms-marco-MiniLM-L-6-v2). Re-checks flt.admits on every candidate (defence in depth).
+- All take a RetrievalFilter; tests/test_retrievers.py runs the gate tests on every variant with a
+  hash bag-of-words embedder (no model download in CI). 89 tests.
+- `python -m evals.run_suite --ablation` -> reports/retrieval_ablation.md; `--retriever <variant>`.
+  Optional deps: pip install -e ".[retrieval]" (fastembed). CI still runs BM25 smoke only.
+- Deviation from plan: no Docker on this machine, so no pgvector/OpenSearch yet. The in-process index
+  is exact; pgvector should replace DenseRetriever's storage behind the same search() contract.
+- First ablation (13 DRAFT questions, diagnostic only, not results): recall@10 bm25 0.538, dense 0.577,
+  hybrid 0.731, +rerank 0.731-0.769; MRR bm25 0.240 -> ~0.54 with dense or rerank. Rerank costs
+  ~1.5 s/query on CPU. Stale share with the as-of filter off is 9-17%; 0% with it on, every variant.
+- Misses in every variant (citations exist and are in force): 1026.19(f)(1)(ii) CD timing,
+  1026.23(a)(3) rescission, 1002.105(b). Diagnosed: wording gap (rule never says "Closing Disclosure"),
+  near miss in the right section ((a)(1) beats (a)(3)(i)), definition with other vocabulary.
+
+## Week 3 fixes for the three misses (2026-11-29)
+- retrieval/indexing.py: shared index text for BM25, dense and rerank. Section-name aliases: a section
+  whose heading has a parenthetical name (1026.37 Loan Estimate, 1026.38 Closing Disclosure) lends it to
+  every top-level subtree of another section that cites it (88 chunks: 1026.19(e), 1026.19(f), 1026.22(a)).
+  Index text only; chunks.jsonl unchanged, so the parse audit still holds.
+- retrieval/expand.py: CandidateExpander between first stage and rerank: follows references (§ refs,
+  "paragraph (x) of this section", comment -> clause it interprets) and adds siblings of the top 5 hits,
+  max 40, every added chunk through flt.admits. Variant `hybrid+expand+rerank`.
+- Dense cache is per text now (data/processed/embeddings/emb_<model>.npz); seeded from the first matrix.
+- Result (13 DRAFT questions, diagnostic): aliases raised MRR in every variant (bm25 0.240->0.306,
+  hybrid+rerank 0.540->0.606) and fixed regz-le-timing (rank 1 everywhere), but none of the three
+  targets entered the top 10 with MiniLM. Expansion does put all three targets in the rerank pool;
+  MiniLM-L6 then ranks them 31/15/32. With BAAI/bge-reranker-base: CD timing 5, rescission 9, recall
+  0.846, but regz-atr-factors drops out, MRR 0.511, ~16 s/query on CPU. regb-1071-after still missed.
+- No reranker choice made yet: needs verified questions (13 drafts cannot separate these rows) and GPU
+  or a smaller strong reranker for latency.
+- evals/check_golden.py: mechanical screen (citation in force on as_of, answer-point word coverage,
+  as-of pairs differ, abstention twins) + `--worksheet` -> reports/golden_worksheet.md (eCFR point-in-time
+  link, cached text, checklist, flags). Never changes status. Result: 14 OK, 2 review, 0 fix.
+  GoldenItem has verified_by / verified_on / verified_source.
+
+## GPU reranking (2026-11-29)
+- retrieval/device.py: device "auto" (default; $REGINTEL_DEVICE) = CUDA if a session really starts on it,
+  else CPU; "cuda" errors instead of running on CPU; "cpu" forced. Checks the session's providers, since
+  onnxruntime drops to CPU silently. Embedder and cross-encoder both take `device=`; runs record it.
+  `--device` on run_suite; tests/test_device.py covers every fallback path with fakes (no GPU in CI).
+- Local env: onnxruntime (CPU) swapped for `onnxruntime-gpu[cuda,cudnn]==1.32.0` (CUDA 13 + cuDNN 9 from
+  nvidia-* wheels, loaded by ort.preload_dlls()). It includes the CPU provider, so CPU fallback needs nothing
+  else. `pip check` warns that fastembed wants `onnxruntime`: expected, same module. Revert:
+  `pip uninstall onnxruntime-gpu && pip install onnxruntime==1.32.0`. RTX 4060 Laptop, driver 621.14.
+- evals/bench_rerank.py -> reports/rerank_device_benchmark.md: identical pools on both devices. Same top 10
+  on CPU and GPU for all 13 questions, both rerankers. Median ms/query: MiniLM 2282 -> 139 (16.5x),
+  bge-reranker-base 15151 -> 600 (25x). End-to-end ablation on GPU: every recall/MRR/stale/rank identical
+  to CPU; hybrid+expand+rerank 2554 -> 239 ms, with bge-reranker-base 15927 -> 720 ms.
+- The reranker choice is still open: GPU removes the latency objection to bge-reranker-base, not the
+  quality trade-off (CD timing 5, rescission 9, but atr-factors out of top 10, MRR 0.511 vs 0.606).
+
 ## Next steps
-1. Week 3: dense (pgvector) + BM25 (OpenSearch) hybrid with RRF, cross-encoder rerank,
-   ablation table. Keep every retriever taking a RetrievalFilter.
+1. Week 3, remaining:
+   a. Verify the 16 drafts with reports/golden_worksheet.md (flags: 1071 may need 1002.107(a) and
+      1002.109(a)(1)(i); QM 2019/2023 worded differently; CD timing (A) vs (B)); then expand toward ~200
+      (dev/test split, user phrasing, ~30 as-of pairs, ~20 abstentions).
+   b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
+   c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
 2. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.
 3. Week 6: corrective loop, abstention, grounded answers (Anthropic), FastAPI + MCP server.
 Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity side channel).

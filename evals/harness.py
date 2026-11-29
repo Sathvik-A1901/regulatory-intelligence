@@ -39,6 +39,10 @@ class GoldenItem(BaseModel):
     should_abstain: bool = False
     status: str = "draft"
     notes: str | None = None
+    # Set by the person who checked the item in the eCFR (see reports/golden_worksheet.md).
+    verified_by: str | None = None
+    verified_on: date | None = None
+    verified_source: str | None = None
 
 
 def load_golden(path: Path) -> list[GoldenItem]:
