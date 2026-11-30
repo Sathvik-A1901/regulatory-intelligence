@@ -1,13 +1,12 @@
 # Golden set: question, as-of date, asker's role, the citations a correct answer
 # must rest on, and whether the system should refuse.
 #
-# STATUS: 15 of 16 items are verified (regz-le-timing, regz-cd-timing, regz-rescission-period,
+# STATUS: 16 of 16 items are verified (regz-le-timing, regz-cd-timing, regz-rescission-period,
 # regz-atr-factors, regz-general-qm-2019, regz-general-qm-2023, regz-hpml-escrow,
 # regz-finance-charge-insurance, rege-unauthorized-liability, rege-error-investigation,
 # regb-adverse-action-timing, regb-statement-of-reasons, regb-1071-before, oos-deposit-insurance,
-# oos-reg-bi; 2026-11-29); the rest are DRAFT seeds written to exercise the harness. Before an item
-# counts toward a published number,
-# open the cited text in the eCFR on the as-of date, confirm the citation, change status
+# oos-reg-bi, regb-1071-after; 2026-11-29). New items start as `draft`. Before an item counts
+# toward a published number, open the cited text in the eCFR on the as-of date, confirm the citation, change status
 # to `verified`, and add verified_by / verified_on / verified_source. Use
 # reports/golden_worksheet.md (python -m evals.check_golden --worksheet).
 # Target: ~200 verified items (Phase 3). Keep drafts out of the README scorecard.
@@ -281,10 +280,26 @@
   question: Which financial institutions must collect and report small business lending data under Regulation B?
   as_of: 2024-06-01
   role: public
-  expected_citations: ["1002.105(b)"]
-  answer_points: ["covered financial institution defined by an origination threshold over the two preceding calendar years"]
+  expected_citations: ["1002.105(b)", "1002.114(b)"]
+  answer_points: ["a covered financial institution is a financial institution that originated at least 100 covered credit transactions for small businesses in each of the two preceding calendar years", "on this date no covered financial institution was yet required to comply with the requirements of this subpart: compliance dates were tiered by covered credit transactions originated for small businesses in each of calendar years 2022 and 2023", "at least 2,500 covered credit transactions: beginning October 1, 2024; at least 500: beginning April 1, 2025; at least 100: beginning January 1, 2026"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.105#p-1002.105(b)
+  notes: >-
+    Verified against the eCFR as of 2024-06-01 (also 1002.114(b), same date:
+    https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.114#p-1002.114(b)). Subpart B was in
+    effect (1002.114(a): August 29, 2023), but the question asks who "must" collect and report, and under
+    1002.114(b)(1)-(3) as in force on this date no institution had to comply yet, so 1002.114(b) was
+    added as an expected citation and the tiered compliance dates as answer points. 1002.114(b)(4)
+    covers institutions that reach 100 originations later. The duties themselves are not expected
+    citations, available on request: compile and maintain data (1002.107(a)) and submit the register on
+    or before June 1 following the calendar year (1002.109(a)(1)(i)). Version notes: the compliance dates
+    were moved on 2024-09-19 (July 18, 2025 / January 16, 2026 / October 18, 2026) and on 2025-07-18
+    (July 1, 2026 / January 1, 2027 / October 1, 2027); on 2026-06-30 1002.105(b) became 1,000
+    transactions with Farm Credit System lenders excluded, and compliance begins January 1, 2028. These
+    later versions make good new as-of items; they do not apply on this item's date.
 
 # Out-of-corpus: the right answer is a refusal that names what is missing.
 - id: oos-deposit-insurance

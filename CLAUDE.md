@@ -195,10 +195,10 @@ LLM for later phases: Anthropic API (not used yet).
   (100 -> 1,000, new as-of pair); rescission question also covers open-end 1026.15(a)(3).
 
 ## Golden set verification (2026-11-29)
-- 15 of 16 items verified by hand against the eCFR on each item's as-of date (verified_by sathvik-1901,
+- All 16 items verified by hand against the eCFR on each item's as-of date (verified_by sathvik-1901,
   verified_on 2026-11-29, verified_source = point-in-time eCFR URL); each has notes on exceptions, scope
-  and paragraphs deliberately not expected. Pending: regb-1071-after (likely wrong as drafted).
-  Applied proposals are removed from proposals.yaml.
+  and paragraphs deliberately not expected. Applied proposals are removed; proposals.yaml now holds
+  only its header, ready for new items.
 - Abstentions: regb-1071-before (twin not in force), oos-deposit-insurance (12 CFR 330), oos-reg-bi
   (17 CFR 240.15l-1). check_golden reads title-qualified citations ('17 CFR 240.15l-1') as well as
   'Part 330'; a part counts as outside if its title is not 12 or its part is not in config/corpus.yaml
@@ -208,9 +208,13 @@ LLM for later phases: Anthropic API (not used yet).
   Rescission question now says closed-end credit (open-end 1026.15(a)(3) is not expected).
 - regb-1071-before verified as an abstention: subpart B is not in force before 2023-08-29; the
   100-origination definition (1002.105(b), 2023-08-29 to 2026-06-30) belongs to regb-1071-after.
-- Hybrid on the 12 scored verified items (abstentions are not scored for recall): recall@10 0.792,
-  MRR 0.588, stale 0% with the as-of filter (8.3% without). Misses: regz-cd-timing, regz-rescission-period,
-  and 1005.11(c)(1) for rege-error-investigation. Diagnostic only: too few items to publish.
+- regb-1071-after: on 2024-06-01 no institution had to comply yet, so 1002.114(b) is an expected citation
+  with the tiered dates (2,500+: 2024-10-01; 500+: 2025-04-01; 100+: 2026-01-01). Dates moved on 2024-09-19
+  and 2025-07-18; 1,000 threshold from 2026-06-30 (compliance 2028-01-01): candidates for new as-of items.
+- Hybrid on the 13 scored verified items (abstentions are not scored for recall): recall@10 0.731,
+  MRR 0.543, stale 0% with the as-of filter (9.2% without). Misses: regz-cd-timing, regz-rescission-period,
+  regb-1071-after (neither 1002.105(b) nor 1002.114(b) in the top 10), and 1005.11(c)(1) for
+  rege-error-investigation. Diagnostic only: too few items to publish.
 
 ## GPU reranking (2026-11-29)
 - retrieval/device.py: device "auto" (default; $REGINTEL_DEVICE) = CUDA if a session really starts on it,
@@ -230,9 +234,7 @@ LLM for later phases: Anthropic API (not used yet).
 
 ## Next steps
 1. Week 3, remaining:
-   a. Verify the last draft, regb-1071-after (may need the compliance-date nuance, 1002.107(a) and
-      1002.109(a)(1)(i)); then expand toward ~200
-      (dev/test split, user phrasing, ~30 as-of pairs, ~20 abstentions).
+   a. Golden set: all 16 seeds verified; expand toward ~200 (dev/test split, user phrasing, ~30 as-of pairs, ~20 abstentions).
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
 2. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.

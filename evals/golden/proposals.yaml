@@ -9,16 +9,3 @@
 # Fields: id (golden item), citations / answer_points (proposed replacements, optional),
 # references (extra eCFR pages worth opening, optional), flag (what the reviewer must decide).
 # Drafted 2026-11-29 from the cached eCFR text in data/processed; not legal advice.
-
-- id: regb-1071-after
-  citations: ["1002.105(b)", "1002.114(b)", "1002.107(a)", "1002.109(a)(1)(i)"]
-  answer_points: ["a covered financial institution is one that originated at least 100 covered credit transactions for small businesses in each of the two preceding calendar years", "on this date no institution was yet required to comply: the earliest compliance date was October 1, 2024", "covered institutions must compile and maintain the data and submit it by June 1 of the following year"]
-  references: ["1002.114"]
-  flag: >-
-    Likely wrong as drafted. On 2024-06-01 the subpart was in effect but 1002.114(b) set the first
-    compliance date at October 1, 2024 (for institutions with 2,500+ transactions), so no one was yet
-    required to collect or report. A correct answer must say so; it may also need the duties
-    themselves (1002.107(a) compile, 1002.109(a)(1)(i) report). Also: 1002.105(b) changed on
-    2026-06-30 (threshold 100 -> 1,000, Farm Credit lenders excluded), which makes a good new as-of
-    pair. Decide whether this item should test the compliance-date nuance or move to a later date.
-
