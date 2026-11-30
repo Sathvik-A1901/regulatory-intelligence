@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regulatory Intelligence</title>
+<style>
+  :root { --fg: #1d2330; --muted: #5b6475; --line: #d9dde5; --accent: #1f5fbf; --warn: #8a5a00; --bg: #fafbfc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; font-size: .95rem; }
+  form { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  textarea, input, select, button { font: inherit; }
+  textarea { width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+  input[type=date], select { padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  button { padding: 9px 18px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .q { grid-column: 1 / -1; }
+  #out { margin-top: 28px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+  .meta { color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
+  .abstain { border-left: 4px solid var(--warn); }
+  .abstain h2 { color: var(--warn); }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  .answer { white-space: pre-wrap; }
+  .cite-ref { color: var(--accent); font-weight: 600; font-size: .85em; }
+  ol.cites { padding-left: 20px; margin: 16px 0 0; }
+  ol.cites li { margin-bottom: 10px; }
+  ol.cites .when { color: var(--muted); font-size: .85rem; }
+  details summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+  details p { font-size: .9rem; margin: 6px 0 0; }
+  .err { color: #a11; }
+  @media (max-width: 640px) { form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Regulatory Intelligence</h1>
+  <p class="sub">Ask about Regulation Z, B or E as the rules read on a date. Answers cite the regulation text in force on that date, or say why they can't answer.</p>
+  <form id="f">
+    <div class="q"><label for="question">Question</label>
+      <textarea id="question" required placeholder="How soon after an application must the creditor deliver the Loan Estimate?"></textarea></div>
+    <div><label for="as_of">As of</label><input id="as_of" type="date" min="2017-01-03" required></div>
+    <div><label for="role">Role</label><select id="role"><option>public</option><option>analyst</option><option>compliance_reviewer</option><option>supervisor</option></select></div>
+    <div><button id="go" type="submit">Ask</button></div>
+  </form>
+  <div id="out" aria-live="polite"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const now = new Date();  // local date: toISOString() is UTC and can be tomorrow, which the API rejects
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+$("as_of").value = today; $("as_of").max = today;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+$("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const body = { question: $("question").value, as_of: $("as_of").value, role: $("role").value };
+  $("go").disabled = true; $("out").innerHTML = '<p class="meta">Retrieving and answering…</p>';
+  try {
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const a = await r.json();
+    if (!r.ok) throw new Error(typeof a.detail === "string" ? a.detail : JSON.stringify(a.detail));
+    render(a);
+  } catch (err) {
+    $("out").innerHTML = `<p class="err">${esc(err.message)}</p>`;
+  } finally { $("go").disabled = false; }
+});
+
+function render(a) {
+  const meta = `As of ${esc(a.as_of)} · ${esc(a.mode)} · ${a.sources_considered} passages retrieved · ${Math.round(a.latency_ms)} ms`;
+  if (a.abstained) {
+    $("out").innerHTML = `<div class="card abstain"><div class="meta">${meta}</div><h2>No answer from the corpus</h2><p>${esc(a.abstain_reason)}</p></div>`;
+    return;
+  }
+  const text = esc(a.answer).replace(/\[(S\d+)\]/g, '<span class="cite-ref">[$1]</span>');
+  const cites = a.citations.map((c) => `<li><strong>[${esc(c.id)}]</strong> <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.citation)}</a>
+      <div class="when">${esc(c.heading)} · in force ${esc(c.valid_from)} to ${esc(c.valid_to || "today")}</div>
+      <details><summary>Text</summary><p>${esc(c.text)}</p></details></li>`).join("");
+  $("out").innerHTML = `<div class="card"><div class="meta">${meta}</div><h2>Answer</h2><div class="answer">${text}</div>
+    <ol class="cites">${cites}</ol></div>`;
+}
+</script>
+</body>
+</html>

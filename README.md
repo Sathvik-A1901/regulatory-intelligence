@@ -17,7 +17,7 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 | 3 | Hybrid retrieval and reranking, ablation table | **In progress.** Dense, RRF hybrid, name aliases, candidate expansion and cross-encoder rerank built; [diagnostic ablation](reports/retrieval_ablation.md) on draft questions; golden set 49 items, all verified ([worksheet](reports/golden_worksheet.md)) |
 | 4 | Version-aware retrieval | As-of filtering built and tested on fixtures |
 | 5 | ACL enforcement and red-team suite | Entitlement gate built; red-team suite not started |
-| 6 | Corrective loop, abstention, MCP server | Not started |
+| 6 | Corrective loop, abstention, MCP server | **MVP built:** grounded answers with checked citations and abstention, FastAPI + question/date UI, end-to-end tests, [demo](demo/README.md); corrective loop and MCP server not started |
 
 ## How it works so far
 
@@ -46,6 +46,24 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 `evals/golden/golden.yaml` holds 49 questions: 16 seeds and a first expansion batch of 33 with more as-of pairs (including year-indexed commentary), consumer-phrased questions and abstentions. Each item is in a `dev` split (may be used to tune retrieval) or a held-out `test` split. An item counts only once its citation has been checked against the eCFR on its as-of date and it is marked `verified` (with who, when and the eCFR page). **All 49 are verified** (2026-11-29): the 16 seeds by hand; the 33 new items by an automated check against the eCFR versioner API (`verified_by: claude-ecfr-api-check`: cited text verbatim on the as-of date, every number, date and amount in the answer present), with the three open questions decided by the reviewer. One answer point (the stayed credit card late-fee rule) rests on the CFPB's rule page, not eCFR text. New items start as drafts; corrections are proposed in `evals/golden/proposals.yaml` and applied only by hand. Drafts are never reported as results, and no headline number is published until the set grows toward the ~200-item target.
 
 CI (`.github/workflows/evals.yml`) runs lint, the unit tests and the eval suite on a fixture corpus on every pull request. It fails on any regression there.
+
+## Ask a question (MVP)
+
+```powershell
+pip install -e ".[dev,api,retrieval]"
+python -m api          # UI at http://127.0.0.1:8000; POST /api/ask {"question", "as_of", "role"}
+python -m demo.run_demo
+```
+
+Question + as-of date (+ role) -> retrieval with entitlements and the date enforced (hybrid + MiniLM rerank,
+top 8) -> an answer writer -> a citation check -> answer with point-in-time eCFR links, or an abstention with
+the reason. The writer is Claude (`claude-opus-5-5`, structured JSON output, refusal fallback) when an API key
+is set, otherwise an extractive mode that quotes the top passages. Every citation must name a passage the
+writer was sent; an answer with none left is withheld. See [demo/README.md](demo/README.md).
+
+Answer-level eval (`python -m evals.answer_eval`): extractive mode only so far, since no API key was
+available: [reports/answer_eval_extractive.md](reports/answer_eval_extractive.md). The Claude run is
+`python -m evals.answer_eval --answerer claude` (49 billed requests).
 
 ## Running it
 

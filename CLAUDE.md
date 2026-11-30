@@ -266,6 +266,30 @@ LLM for later phases: Anthropic API (not used yet).
   of the misses (rescission retrieves the H-9 model form), cross-regulation drift (a Reg E fee question gets
   Reg Z comment 13(i)), regulation text vs its commentary (late fee 2024-01 gets Comment 52(b)(1)(ii)-3).
 
+## MVP: grounded answers, API, UI (2026-11-29)
+- 49-question retrieval baseline (all verified, 43 scored; reports/retrieval_ablation.md): hybrid 0.767 recall@10
+  / MRR 0.391; hybrid+rerank MiniLM 0.767 / 0.485; bm25+rerank best MRR 0.503; bge-reranker-base 0.767 / 0.432
+  at 811 ms. Stale 0% with the as-of filter in every variant. Retrieval code unchanged.
+- answer/llm.py: ClaudeAnswerer (claude-opus-5-5, beta.messages.create, output_config effort medium + json_schema
+  {abstain, abstain_reason, answer, citations}, fallbacks "default" with beta server-side-fallback-2026-07-01;
+  refusal / max_tokens -> abstention) and ExtractiveAnswerer (no LLM: quotes top 2, abstains below a top
+  reranker score). anthropic 2.14 installed (not 1.x).
+- answer/pipeline.py: AnswerService(retriever, answerer, k=8): build_filter(role, as_of) -> sources S1..Sk ->
+  draft -> check(): citations must be sent ids (inline [S#] too), unknown ids dropped and reported, no valid
+  citation -> abstain; before 2017-01-03 -> abstain without retrieval. Point-in-time eCFR links incl. appendices.
+- api/app.py (python -m api): GET / UI (api/static/index.html), GET /api/health, POST /api/ask; validation:
+  question 3-1000 chars, as_of not in the future (UI uses the local date), role in config/entitlements.yaml.
+  Service built lazily (hybrid+rerank over the full corpus; Claude if ANTHROPIC_API_KEY/AUTH_TOKEN, else
+  extractive; REGINTEL_ANSWERER to force).
+- tests/test_answer_e2e.py (13): HTTP -> answer on the smoke corpus with a scripted writer (as-of: 2019 sees the
+  43% text, 2023 never does), abstention, hallucinated citation withheld, pre-corpus date, 422s, UI/health,
+  extractive mode, eCFR links, and the real SDK call through httpx2.MockTransport (request shape + parsing;
+  refusal -> abstention). dev extra now includes fastapi, httpx, anthropic so CI runs them.
+- evals/answer_eval.py: abstention accuracy, false abstentions, citation precision/recall, answer-point coverage,
+  per split. Extractive, threshold 0.508 calibrated on dev: abstention 0.967 dev / 0.789 test (0/2 test
+  abstentions caught), citation recall 0.404 dev / 0.667 test. The Claude run is not done: no API key here.
+- demo/run_demo.py + demo/README.md (captured output). .claude/launch.json for the UI lives in D:/RAG-project.
+
 ## GPU reranking (2026-11-29)
 - retrieval/device.py: device "auto" (default; $REGINTEL_DEVICE) = CUDA if a session really starts on it,
   else CPU; "cuda" errors instead of running on CPU; "cpu" forced. Checks the session's providers, since
@@ -289,7 +313,7 @@ LLM for later phases: Anthropic API (not used yet).
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
 2. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.
-3. Week 6: corrective loop, abstention, grounded answers (Anthropic), FastAPI + MCP server.
+3. Week 6: run evals.answer_eval --answerer claude (needs a key; 49 billed requests); corrective loop; MCP server.
 Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity side channel).
 
 ## Conventions
