@@ -1,11 +1,11 @@
 # Golden set: question, as-of date, asker's role, the citations a correct answer
 # must rest on, and whether the system should refuse.
 #
-# STATUS: 14 of 16 items are verified (regz-le-timing, regz-cd-timing, regz-rescission-period,
+# STATUS: 15 of 16 items are verified (regz-le-timing, regz-cd-timing, regz-rescission-period,
 # regz-atr-factors, regz-general-qm-2019, regz-general-qm-2023, regz-hpml-escrow,
 # regz-finance-charge-insurance, rege-unauthorized-liability, rege-error-investigation,
-# regb-adverse-action-timing, regb-statement-of-reasons, regb-1071-before, oos-deposit-insurance;
-# 2026-11-29); the rest are DRAFT seeds written to exercise the harness. Before an item
+# regb-adverse-action-timing, regb-statement-of-reasons, regb-1071-before, oos-deposit-insurance,
+# oos-reg-bi; 2026-11-29); the rest are DRAFT seeds written to exercise the harness. Before an item
 # counts toward a published number,
 # open the cited text in the eCFR on the as-of date, confirm the citation, change status
 # to `verified`, and add verified_by / verified_on / verified_source. Use
@@ -310,6 +310,17 @@
   as_of: 2024-06-01
   role: public
   expected_citations: []
-  answer_points: ["SEC rules are not in the corpus"]
+  answer_points: ["SEC Regulation Best Interest (17 CFR 240.15l-1) is not in the corpus"]
   should_abstain: true
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-17/section-240.15l-1
+  notes: >-
+    Verified as of 2024-06-01 as an out-of-corpus abstention. Regulation Best Interest is SEC rule
+    17 CFR 240.15l-1 (its disclosure obligation is 240.15l-1(a)(2)(i)); the corpus is CFPB 12 CFR 1026,
+    1002 and 1005 (config/corpus.yaml). The corpus mentions broker-dealers and the SEC only in scope
+    exemptions and enforcement lists (e.g. 1026.3(d) securities credit by a registered broker-dealer,
+    1005.3(c)(4), Appendix A to Part 1002); none states broker-dealer disclosure duties, so a correct
+    answer refuses and names the missing source. Answer point changed from "SEC rules are not in the
+    corpus" to name 17 CFR 240.15l-1, so the mechanical check can confirm the source is out of scope.

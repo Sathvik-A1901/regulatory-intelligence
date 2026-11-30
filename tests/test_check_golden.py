@@ -74,6 +74,17 @@ def test_out_of_corpus_abstention():
     assert v == {"oos": "OK", "oos2": "REVIEW"}
 
 
+def test_abstention_names_a_title_qualified_section():
+    def one(point):
+        it = _item("x", "q?", date(2024, 6, 1), [], [point], abstain=True)
+        return check_items([it], CHUNKS, {"1026", "1002", "1005"})[0]
+
+    sec = one("SEC Regulation Best Interest (17 CFR 240.15l-1) is not in the corpus")
+    assert sec.verdict == "OK" and "names 17 CFR 240" in sec.checks[0].detail
+    assert one("17 CFR 1026 is not in the corpus").verdict == "OK"  # same part number, other title
+    assert one("12 CFR 1026.19 is in the corpus").verdict == "REVIEW"  # an in-corpus part never confirms
+
+
 def test_answerable_item_without_citations_is_a_fix():
     assert _verdicts([_item("z", "q", date(2024, 6, 1), [])])["z"] == "FIX"
 

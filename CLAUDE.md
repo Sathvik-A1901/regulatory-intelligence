@@ -195,10 +195,14 @@ LLM for later phases: Anthropic API (not used yet).
   (100 -> 1,000, new as-of pair); rescission question also covers open-end 1026.15(a)(3).
 
 ## Golden set verification (2026-11-29)
-- 14 of 16 items verified by hand against the eCFR on each item's as-of date (verified_by sathvik-1901,
+- 15 of 16 items verified by hand against the eCFR on each item's as-of date (verified_by sathvik-1901,
   verified_on 2026-11-29, verified_source = point-in-time eCFR URL); each has notes on exceptions, scope
-  and paragraphs deliberately not expected. Pending: regb-1071-after (likely wrong as drafted) and
-  oos-reg-bi (proposal names 17 CFR 240.15l-1). Applied proposals are removed from proposals.yaml.
+  and paragraphs deliberately not expected. Pending: regb-1071-after (likely wrong as drafted).
+  Applied proposals are removed from proposals.yaml.
+- Abstentions: regb-1071-before (twin not in force), oos-deposit-insurance (12 CFR 330), oos-reg-bi
+  (17 CFR 240.15l-1). check_golden reads title-qualified citations ('17 CFR 240.15l-1') as well as
+  'Part 330'; a part counts as outside if its title is not 12 or its part is not in config/corpus.yaml
+  (raises if the corpus ever spans another title). All 16 items pass the mechanical screen.
 - Citations narrowed where the answer sits in one subparagraph: 1026.19(f)(1)(ii)(A), 1026.23(a)(3)(i).
   Kept broad on purpose (any child is a hit): 1026.43(c)(2), 1026.43(e)(2)(vi), 1026.35(b)(3), 1026.4(d)(1).
   Rescission question now says closed-end credit (open-end 1026.15(a)(3) is not expected).
@@ -226,8 +230,8 @@ LLM for later phases: Anthropic API (not used yet).
 
 ## Next steps
 1. Week 3, remaining:
-   a. Verify the last 2 drafts with reports/golden_worksheet.md (regb-1071-after may need the
-      compliance-date nuance, 1002.107(a) and 1002.109(a)(1)(i); oos-reg-bi); then expand toward ~200
+   a. Verify the last draft, regb-1071-after (may need the compliance-date nuance, 1002.107(a) and
+      1002.109(a)(1)(i)); then expand toward ~200
       (dev/test split, user phrasing, ~30 as-of pairs, ~20 abstentions).
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.

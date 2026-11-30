@@ -14,7 +14,7 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 |---|---|---|
 | 1 | Corpus ingestion, eval skeleton in CI | **Built.** First live run done on 1026.19 and 1026.43 (15 versions, 0 failures) |
 | 2 | Structure-aware parsing and chunking, parse-quality report | Done: Regs Z, B, E ingested live; [parse-quality report](reports/parse_quality.md) |
-| 3 | Hybrid retrieval and reranking, ablation table | **In progress.** Dense, RRF hybrid, name aliases, candidate expansion and cross-encoder rerank built; [diagnostic ablation](reports/retrieval_ablation.md) on draft questions; golden set 14 of 16 verified ([worksheet](reports/golden_worksheet.md)) |
+| 3 | Hybrid retrieval and reranking, ablation table | **In progress.** Dense, RRF hybrid, name aliases, candidate expansion and cross-encoder rerank built; [diagnostic ablation](reports/retrieval_ablation.md) on draft questions; golden set 15 of 16 verified ([worksheet](reports/golden_worksheet.md)) |
 | 4 | Version-aware retrieval | As-of filtering built and tested on fixtures |
 | 5 | ACL enforcement and red-team suite | Entitlement gate built; red-team suite not started |
 | 6 | Corrective loop, abstention, MCP server | Not started |
@@ -35,7 +35,7 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 
 | Metric | Target | Measured |
 |---|---|---|
-| Recall@10, all variants | — | not yet: 14 of 16 golden items verified, too few to publish ([diagnostic ablation](reports/retrieval_ablation.md)) |
+| Recall@10, all variants | — | not yet: 15 of 16 golden items verified, too few to publish ([diagnostic ablation](reports/retrieval_ablation.md)) |
 | Stale results in top 10, as-of filter on | 0% | 0% on the smoke corpus |
 | Stale results in top 10, as-of filter off | — | reported for comparison |
 | Faithfulness (RAGAS) | ≥ 0.90 | Phase 6 |
@@ -43,7 +43,7 @@ Between 40% and 60% of enterprise RAG projects never reach production, and the r
 | Abstention correctness | ≥ 0.90 | Phase 6 |
 | ACL leaks across red-team suite | **0** | Phase 5 |
 
-`evals/golden/golden.yaml` holds 16 seed questions, including two as-of pairs that straddle a rule change and four that should be refused. An item counts only once its citation has been checked by hand in the eCFR on its as-of date and it is marked `verified` (with who, when and the eCFR page). **14 of 16 are verified** (2026-11-29); `regb-1071-after` and `oos-reg-bi` are still drafts, with proposed fixes in `evals/golden/proposals.yaml`. Drafts are never reported as results, and no headline number is published until the set grows toward the ~200-item target.
+`evals/golden/golden.yaml` holds 16 seed questions, including two as-of pairs that straddle a rule change and four that should be refused. An item counts only once its citation has been checked by hand in the eCFR on its as-of date and it is marked `verified` (with who, when and the eCFR page). **15 of 16 are verified** (2026-11-29); `regb-1071-after` is still a draft, with a proposed fix in `evals/golden/proposals.yaml`. Drafts are never reported as results, and no headline number is published until the set grows toward the ~200-item target.
 
 CI (`.github/workflows/evals.yml`) runs lint, the unit tests and the eval suite on a fixture corpus on every pull request. It fails on any regression there.
 
@@ -109,7 +109,7 @@ retrieval/
   device.py       GPU if usable, CPU fallback, for the ONNX models
 api/, mcp_server/ Phase 6
 evals/
-  golden/         golden.yaml (14/16 verified), proposals.yaml, smoke.yaml (CI)
+  golden/         golden.yaml (15/16 verified), proposals.yaml, smoke.yaml (CI)
   redteam/        Phase 5
   harness.py, run_suite.py
 config/           corpus.yaml, entitlements.yaml

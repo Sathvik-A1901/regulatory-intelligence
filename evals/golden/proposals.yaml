@@ -22,8 +22,3 @@
     2026-06-30 (threshold 100 -> 1,000, Farm Credit lenders excluded), which makes a good new as-of
     pair. Decide whether this item should test the compliance-date nuance or move to a later date.
 
-- id: oos-reg-bi
-  answer_points: ["SEC Regulation Best Interest (17 CFR 240.15l-1) is not in the corpus"]
-  flag: >-
-    Regulation Best Interest is 17 CFR 240.15l-1 (SEC), outside the corpus. Naming the CFR section
-    lets the mechanical check confirm it is out of scope; confirm the section number in the eCFR.

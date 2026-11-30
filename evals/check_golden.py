@@ -73,8 +73,13 @@ def point_coverage(point: str, text: str) -> float:
     return len(words & have) / len(words)
 
 
+CORPUS_TITLE = "12"  # every part in config/corpus.yaml is in title 12; corpus_parts() checks this
+
+
 def corpus_parts() -> set[str]:
     cfg = yaml.safe_load((ROOT / "config" / "corpus.yaml").read_text(encoding="utf-8"))
+    if {str(p["title"]) for p in cfg["parts"]} != {CORPUS_TITLE}:
+        raise ValueError("corpus spans another CFR title; make the abstain check title-aware per part")
     return {str(p["part"]) for p in cfg["parts"]}
 
 
@@ -112,10 +117,15 @@ def check_items(items: list[GoldenItem], chunks: list[Chunk], parts: set[str]) -
                                         f"cited text differs between {it.as_of} and {o.as_of}: {mine != theirs}"))
 
         if it.should_abstain and not twins:
-            named = set(re.findall(r"\bPart (\d{3,4})\b", " ".join(it.answer_points)))
-            outside = named - parts
+            text = " ".join(it.answer_points)
+            # "17 CFR 240.15l-1" / "12 CFR Part 330": title-qualified, so another title's part is outside
+            # even if its number matches ours. A bare "Part 330" is read as title 12 (the corpus's title).
+            cfr = re.findall(r"\b(\d{1,2}) CFR (?:Part )?(\d{1,4})\b", text)
+            bare = re.findall(r"(?<!CFR )\bPart (\d{3,4})\b", text)
+            named = {(t, p) for t, p in cfr} | {(CORPUS_TITLE, p) for p in bare}
+            outside = sorted(f"{t} CFR {p}" for t, p in named if t != CORPUS_TITLE or p not in parts)
             if outside:
-                rep.checks.append(Check("abstain", True, f"names Part {', '.join(sorted(outside))}, not in the corpus"))
+                rep.checks.append(Check("abstain", True, f"names {', '.join(outside)}, not in the corpus"))
             else:
                 rep.checks.append(Check("abstain", None, "out-of-corpus claim needs a person to confirm"))
         if not it.should_abstain and not it.expected_citations:
