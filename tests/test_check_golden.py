@@ -89,7 +89,30 @@ def test_ecfr_links():
 
 def test_worksheet_never_marks_anything_verified():
     reps = check_items([_item("a", "q", date(2019, 6, 1), ["1026.43(e)(2)(vi)"])], CHUNKS, {"1026"})
-    md = worksheet_markdown(reps, None, {"a": "check me"})
+    md = worksheet_markdown(reps, None, {"a": {"flag": "check me"}}, CHUNKS)
     assert "> **Flag:** check me" in md and "- [ ] " in md
     assert "status: verified" in md  # only as the instruction to paste after a person has checked
     assert reps[0].item.status == "draft"
+
+
+def test_proposal_is_checked_and_shown_but_never_applied():
+    from evals.check_golden import check_proposal
+
+    it = _item("a", "q", date(2024, 6, 1), ["1026.43(e)(2)"])
+    prop = {"citations": ["1026.43(e)(2)(vi)", "1026.99(z)"], "answer_points": ["average prime offer rate"],
+            "flag": "narrow it"}
+    checks, cited = check_proposal(it, prop, CHUNKS)
+    assert [c.ok for c in checks] == [True, False, True]  # a proposed citation not in force is a FAIL
+    assert [c.citation for c in cited] == ["1026.43(e)(2)(vi)"]
+    md = worksheet_markdown(check_items([it], CHUNKS, {"1026"}), None, {"a": prop}, CHUNKS)
+    assert "### Proposed (not applied)" in md and "> **Flag:** narrow it" in md
+    assert 'expected_citations: ["1026.43(e)(2)(vi)", "1026.99(z)"]' in md  # the snippet uses the proposal
+    assert "section-1026.43#p-1026.43(e)(2)(vi)" in md  # direct paragraph link
+    assert it.expected_citations == ["1026.43(e)(2)"] and it.status == "draft"  # the item is untouched
+
+
+def test_verified_items_get_no_checklist():
+    it = GoldenItem(id="v", question="q", as_of=date(2019, 6, 1), expected_citations=["1026.43(e)(2)(vi)"],
+                    status="verified", verified_by="me", verified_on=date(2026, 11, 29), verified_source="u")
+    md = worksheet_markdown(check_items([it], CHUNKS, {"1026"}), None, {}, CHUNKS)
+    assert "Verified by me on 2026-11-29" in md and "Checklist:" not in md

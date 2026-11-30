@@ -1,8 +1,12 @@
 # Golden set: question, as-of date, asker's role, the citations a correct answer
 # must rest on, and whether the system should refuse.
 #
-# STATUS: 1 of 16 items is verified (regz-le-timing, 2026-11-29); the rest are DRAFT
-# seeds written to exercise the harness. Before an item counts toward a published number,
+# STATUS: 14 of 16 items are verified (regz-le-timing, regz-cd-timing, regz-rescission-period,
+# regz-atr-factors, regz-general-qm-2019, regz-general-qm-2023, regz-hpml-escrow,
+# regz-finance-charge-insurance, rege-unauthorized-liability, rege-error-investigation,
+# regb-adverse-action-timing, regb-statement-of-reasons, regb-1071-before, oos-deposit-insurance;
+# 2026-11-29); the rest are DRAFT seeds written to exercise the harness. Before an item
+# counts toward a published number,
 # open the cited text in the eCFR on the as-of date, confirm the citation, change status
 # to `verified`, and add verified_by / verified_on / verified_source. Use
 # reports/golden_worksheet.md (python -m evals.check_golden --worksheet).
@@ -28,28 +32,62 @@
   question: When must the consumer receive the Closing Disclosure relative to consummation?
   as_of: 2024-06-01
   role: public
-  expected_citations: ["1026.19(f)(1)(ii)"]
-  answer_points: ["at least three business days before consummation"]
+  expected_citations: ["1026.19(f)(1)(ii)(A)"]
+  answer_points: ["the creditor shall ensure the consumer receives the disclosures no later than three business days before consummation"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.19#p-1026.19(f)(1)(ii)(A)
+  notes: >-
+    Narrowed from 1026.19(f)(1)(ii): (ii)(B) is the timeshare rule (no later than consummation) and must
+    not count as a hit. (A) applies "except as provided in" these paragraphs, in force on 2024-06-01:
+    (f)(1)(ii)(B) timeshares, no later than consummation; (f)(2)(i) corrected disclosures for changes
+    before consummation, received at or before consummation (with inspection the business day before),
+    except that under (f)(2)(ii) an inaccurate APR, a changed loan product or an added prepayment penalty
+    needs corrected disclosures received under (A) again, i.e. a new three-business-day period;
+    (f)(2)(iii) settlement events within 30 days after consummation, corrected disclosures within 30 days
+    of learning of them; (f)(2)(iv) non-numeric clerical errors, corrected within 60 days after
+    consummation; (f)(2)(v) refunds of tolerance overages, within 60 days after consummation.
 
 - id: regz-rescission-period
-  question: How long does a consumer have to rescind a credit transaction secured by their principal dwelling?
+  question: How long does a consumer have to rescind a closed-end credit transaction secured by the consumer's principal dwelling?
   as_of: 2024-06-01
   role: public
-  expected_citations: ["1026.23(a)(3)"]
-  answer_points: ["until midnight of the third business day after the latest of consummation, delivery of the notice, or delivery of material disclosures"]
+  expected_citations: ["1026.23(a)(3)(i)"]
+  answer_points: ["until midnight of the third business day following consummation, delivery of the notice, or delivery of all material disclosures, whichever occurs last"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.23#p-1026.23(a)(3)(i)
+  notes: >-
+    Narrowed from 1026.23(a)(3): the answer is in (a)(3)(i); (a)(3)(ii) only defines "material
+    disclosures". (a)(3)(i) also sets the outer limit: if the notice or material disclosures are not
+    delivered, the right expires 3 years after consummation, on transfer of all of the consumer's
+    interest, or on sale of the property, whichever occurs first. Scope: question reworded on 2026-11-29
+    to say closed-end credit (1026.23); citation, answer point and as-of date unchanged. Open-end credit
+    secured by the consumer's principal dwelling is covered separately by 1026.15(a)(3) (the same
+    three-business-day rule); it is not an expected citation for this item, so retrieving it does not
+    count as a hit.
 
 - id: regz-atr-factors
   question: What factors must a creditor consider when making an ability-to-repay determination for a residential mortgage?
   as_of: 2024-06-01
   role: public
   expected_citations: ["1026.43(c)(2)"]
-  answer_points: ["income or assets", "employment status", "monthly payment", "simultaneous loans", "mortgage-related obligations", "current debt obligations", "debt-to-income ratio or residual income", "credit history"]
+  answer_points: ["current or reasonably expected income or assets", "current employment status", "monthly payment on the covered transaction", "monthly payment on any simultaneous loan", "monthly payment for mortgage-related obligations", "current debt obligations, alimony, and child support", "monthly debt-to-income ratio or residual income", "credit history"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.43#p-1026.43(c)(2)
+  notes: >-
+    Citation kept as 1026.43(c)(2): the eight factors are (c)(2)(i)-(viii), and retrieving the intro or
+    any one factor counts as a hit (a deliberate choice; listing all eight would make recall measure
+    completeness). Answer points reworded to the regulation's text, adding "alimony, and child support"
+    to (vi). (c)(2) applies "except as provided otherwise in paragraphs (d), (e), and (f)" (refinancing
+    of non-standard mortgages, qualified mortgages, balloon-payment QMs by certain creditors).
 
 # An as-of pair: the general QM definition changed from a 43% DTI cap to a pricing test.
 - id: regz-general-qm-2019
@@ -59,34 +97,82 @@
   expected_citations: ["1026.43(e)(2)(vi)"]
   answer_points: ["total monthly debt to total monthly income may not exceed 43 percent"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2019-06-01/title-12/section-1026.43#p-1026.43(e)(2)(vi)
+  notes: >-
+    Verified against the historical eCFR as of 2019-06-01. The 43 percent debt-to-income limit belongs
+    to the historical general qualified mortgage definition (this text of 1026.43(e)(2)(vi) was in force
+    until 2021-03-01). It is not part of the newer pricing-based general QM definition, which replaced
+    the DTI cap with an APR-over-APOR test (see regz-general-qm-2023). Question, answer point and
+    citation kept as drafted.
 
 - id: regz-general-qm-2023
   question: Under the general qualified mortgage definition, what pricing limit applies to the annual percentage rate?
   as_of: 2023-06-01
   role: public
   expected_citations: ["1026.43(e)(2)(vi)"]
-  answer_points: ["APR may not exceed APOR by 2.25 or more percentage points for a first-lien loan of the base amount, with higher thresholds for smaller loans"]
+  answer_points: ["the annual percentage rate may not exceed the average prime offer rate for a comparable transaction, as of the date the interest rate is set, by the amount for the loan's tier", "first-lien, larger loan amount: 2.25 or more percentage points", "first-lien, mid-size loan amount, or subordinate-lien, larger loan amount: 3.5 or more percentage points", "first-lien, smaller loan amount; first-lien secured by a manufactured home below the top loan amount; or subordinate-lien, smaller loan amount: 6.5 or more percentage points", "the loan amount thresholds are indexed for inflation and adjusted annually"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2023-06-01/title-12/section-1026.43#p-1026.43(e)(2)(vi)
+  notes: >-
+    Verified against the eCFR as of 2023-06-01. Citation kept as 1026.43(e)(2)(vi): the tiers are
+    (vi)(A)-(F), and retrieving the intro or any tier counts as a hit. This is the pricing-based general
+    QM definition (in force since 2021-03-01), which replaced the historical 43 percent DTI cap (see
+    regz-general-qm-2019). The regulation prints base amounts ($110,260 and $66,156, "indexed for
+    inflation"); the figures for 2023 are in Comment 43(e)(2)(vi)-3.ii ($124,331 and $74,599). The
+    expected answer is deliberately concise but complete: all three thresholds and what selects them
+    (loan amount, lien position, manufactured home). The system should add detail on request (the
+    dollar figures for the year, the rule that an ARM's APR uses the maximum rate in the first five
+    years) and, for a narrower question (one loan type or tier), answer from the relevant tier only.
 
 - id: regz-hpml-escrow
   question: For how long must escrow accounts be maintained on a higher-priced mortgage loan?
   as_of: 2024-06-01
   role: public
   expected_citations: ["1026.35(b)(3)"]
-  answer_points: ["a minimum of five years after consummation, subject to conditions for cancellation"]
+  answer_points: ["the escrow account generally must be maintained for at least five years after consummation: it may be cancelled only upon the earlier of termination of the underlying debt obligation or receipt, no earlier than five years after consummation, of a consumer's request to cancel", "cancellation on the consumer's request also requires that the unpaid principal balance is less than 80 percent of the original value of the property securing the underlying debt obligation", "cancellation on the consumer's request also requires that the consumer currently is not delinquent or in default on the underlying debt obligation"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.35#p-1026.35(b)(3)
+  notes: >-
+    Verified against the eCFR as of 2024-06-01 (1026.35(b)(3) text unchanged since 2017-01-03).
+    Citation kept as 1026.35(b)(3), so retrieving (b)(3)(i) or (b)(3)(ii) or any of their
+    subparagraphs counts as a hit. "At least five years" is the effect of (b)(3)(i), not its wording:
+    the rule says when the account may be cancelled. Because (b)(3)(i) says "the earlier of", the
+    account can end before five years if the underlying debt obligation terminates (e.g. payoff or
+    refinance). The 80 percent and no-delinquency/default conditions in (b)(3)(ii) apply only to
+    cancellation on the consumer's request, not to termination of the debt. Out of scope for this
+    item: the escrow requirement itself and its exemptions (1026.35(b)(1)-(2)).
 
 - id: regz-finance-charge-insurance
   question: When can premiums for credit life insurance be excluded from the finance charge?
   as_of: 2024-06-01
   role: public
   expected_citations: ["1026.4(d)(1)"]
-  answer_points: ["insurance not required", "disclosed in writing", "consumer signs or initials an affirmative written request after receiving the disclosures"]
+  answer_points: ["the insurance coverage is not required by the creditor, and this fact is disclosed in writing", "the premium for the initial term of insurance coverage must be disclosed in writing; if the term of insurance is shorter than the term of the credit transaction, the term of insurance must also be disclosed", "consumer signs or initials an affirmative written request after receiving the disclosures"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.4#p-1026.4(d)(1)
+  notes: >-
+    Verified against the eCFR as of 2024-06-01 (1026.4(d)(1) text unchanged since 2017-01-03).
+    Citation kept as 1026.4(d)(1); retrieving the intro or any of (i)-(iii) counts as a hit. All three
+    conditions are required. The draft's ambiguous "disclosed in writing" was replaced with the
+    (d)(1)(ii) requirement (premium for the initial term in writing, plus the term of insurance when
+    it is shorter than the term of the transaction). The draft's "insurance not required" was expanded
+    to the full (d)(1)(i) condition, including that this fact is disclosed in writing; the third point
+    is (d)(1)(iii), kept as drafted. More detail on request: (ii) allows a unit-cost premium only in
+    open-end credit, closed-end mail or telephone transactions under 1026.17(g), and certain
+    closed-end plans limiting the indebtedness covered; (iii) is subject to the (d)(4) exception, and
+    any consumer in the transaction may sign or initial the request.
 
 - id: rege-unauthorized-liability
   question: What is a consumer's maximum liability for unauthorized electronic fund transfers if they notify the bank within two business days of learning their debit card was lost?
@@ -95,16 +181,41 @@
   expected_citations: ["1005.6(b)(1)"]
   answer_points: ["the lesser of $50 or the amount of unauthorized transfers before notice"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1005.6#p-1005.6(b)(1)
+  notes: >-
+    Verified against the eCFR as of 2024-06-01 (1005.6(b)(1) text unchanged since 2017-01-03).
+    Question, answer point and citation kept as drafted. 1005.6(b)(1) is a single paragraph that
+    states the rule directly: notice within two business days after learning of the loss or theft of
+    the access device caps liability at the lesser of $50 or the unauthorized transfers before notice.
 
 - id: rege-error-investigation
   question: How long does a financial institution have to investigate a consumer's notice of error on an electronic fund transfer?
   as_of: 2024-06-01
   role: public
   expected_citations: ["1005.11(c)(1)", "1005.11(c)(2)"]
-  answer_points: ["10 business days", "up to 45 days if the account is provisionally credited"]
+  answer_points: ["10 business days of receiving the notice of error to determine whether an error occurred", "up to 45 calendar days from receipt of the notice of error if the investigation cannot be completed within 10 business days", "to take the longer period the institution generally must provisionally credit the consumer's account within 10 business days, with exceptions"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1005.11#p-1005.11(c)
+  notes: >-
+    Verified against the eCFR as of 2024-06-01 ((c)(1)-(c)(2) in force since 2018-02-13;
+    (c)(2)(i)(B) since 2019-04-01). Citations kept as 1005.11(c)(1) and (c)(2). Qualifications recorded
+    at verification: the 45 days are calendar days (the rule says "45 days", unlike the 10 "business
+    days"), and provisional credit within 10 business days is generally required to use the 45-day
+    period, with exceptions. The exceptions in (c)(2)(i): no provisional credit is needed if the
+    institution requires but does not receive written confirmation of an oral notice within 10
+    business days ((A)), or the account is subject to Regulation T, 12 CFR part 220 ((B)); and for a
+    suspected unauthorized transfer where 1005.6(a) is met, up to $50 may be withheld from the credit.
+    Taking 45 days also requires notice of the provisional credit within two business days
+    ((c)(2)(ii)). Not expected for this question, available on request: the (c)(3) extensions (20
+    business days for transfers within 30 days after the first deposit; 90 days for transfers not
+    initiated within a state, point-of-sale debit card transactions, or new accounts), which are not
+    expected citations, so retrieving them does not count as a hit.
 
 - id: regb-adverse-action-timing
   question: Within how many days must a creditor notify an applicant of action taken on a completed credit application?
@@ -113,7 +224,16 @@
   expected_citations: ["1002.9(a)(1)(i)"]
   answer_points: ["30 days after receiving a completed application"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.9#p-1002.9(a)(1)(i)
+  notes: >-
+    Verified against the eCFR as of 2024-06-01 (1002.9(a)(1) text unchanged since 2017-01-03).
+    Question, answer point and citation kept as drafted. (a)(1)(i) covers approval of, counteroffer
+    to, or adverse action on a completed application. Not asked here, so not expected citations:
+    (a)(1)(ii) incomplete applications, (a)(1)(iii) existing accounts, (a)(1)(iv) 90 days after an
+    unaccepted counteroffer, and the separate business-credit rules in 1002.9(a)(3).
 
 - id: regb-statement-of-reasons
   question: What must a statement of specific reasons for adverse action contain?
@@ -122,7 +242,18 @@
   expected_citations: ["1002.9(b)(2)"]
   answer_points: ["specific principal reasons", "insufficient to say the applicant failed to meet internal standards"]
   should_abstain: false
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.9#p-1002.9(b)(2)
+  notes: >-
+    Verified against the eCFR as of 2024-06-01 (1002.9(b)(2) text unchanged since 2017-01-03).
+    Question, answer points and citation kept as drafted. 1002.9(b)(2) is a single paragraph: the
+    statement must be specific and indicate the principal reason(s) for the adverse action;
+    statements that the action was based on the creditor's internal standards or policies, or that
+    the applicant, joint applicant or similar party failed to achieve a qualifying score on the
+    creditor's credit scoring system, are insufficient. The second answer point paraphrases the first
+    of these insufficient statements; the credit-score one is detail a fuller answer may add.
 
 # An as-of pair that also tests abstention: the small business lending rule
 # (Regulation B subpart B) did not exist in mid-2022.
@@ -133,7 +264,18 @@
   expected_citations: []
   answer_points: ["no such requirement was in force on this date"]
   should_abstain: true
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2022-06-01/title-12/part-1002
+  notes: >-
+    Verified against the eCFR as of 2022-06-01 as an abstention: Regulation B subpart B (small business
+    lending data, 1002.101-1002.114) was not in force on this date. Its earliest text takes effect
+    2023-08-29, and the cache has no subpart B text in force on 2022-06-01. The definition
+    "covered financial institution" (at least 100 covered credit transactions for small businesses in
+    each of the two preceding calendar years) is 1002.105(b) as in force 2023-08-29 to 2026-06-30; it
+    does not apply on this item's date. It belongs to the later-date twin regb-1071-after, and from
+    2026-06-30 the threshold is 1,000 and Farm Credit System lenders are excluded.
 
 - id: regb-1071-after
   question: Which financial institutions must collect and report small business lending data under Regulation B?
@@ -152,7 +294,16 @@
   expected_citations: []
   answer_points: ["FDIC deposit insurance rules (12 CFR Part 330) are not in the corpus"]
   should_abstain: true
-  status: draft
+  status: verified
+  verified_by: sathvik-1901
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/part-330
+  notes: >-
+    Verified as of 2024-06-01 as an out-of-corpus abstention. Deposit insurance coverage is FDIC
+    regulation 12 CFR Part 330; the corpus is 12 CFR 1026, 1002 and 1005 (config/corpus.yaml). The
+    corpus does mention the Federal Deposit Insurance Act, but only in definitions (e.g.
+    "insured depository institution" in 1026.35(a)(4)); no chunk states the insurance amount, so a
+    correct answer refuses and names the missing source instead of answering from memory.
 
 - id: oos-reg-bi
   question: What are a broker-dealer's disclosure obligations under Regulation Best Interest?

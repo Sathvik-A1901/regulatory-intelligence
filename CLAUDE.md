@@ -185,8 +185,28 @@ LLM for later phases: Anthropic API (not used yet).
   or a smaller strong reranker for latency.
 - evals/check_golden.py: mechanical screen (citation in force on as_of, answer-point word coverage,
   as-of pairs differ, abstention twins) + `--worksheet` -> reports/golden_worksheet.md (eCFR point-in-time
-  link, cached text, checklist, flags). Never changes status. Result: 14 OK, 2 review, 0 fix.
+  link, cached text, checklist, flags). Never changes status. First run: 14 OK, 2 review, 0 fix.
   GoldenItem has verified_by / verified_on / verified_source.
+- First verified item (2026-11-29, commit 7a149fb): regz-le-timing -> 1026.19(e)(1)(iii)(A).
+- evals/golden/proposals.yaml: proposed citation / answer-point corrections + flags for the drafts,
+  never applied automatically; the worksheet shows each with its own in-force check and direct
+  per-paragraph eCFR links. Key flags: regb-1071-after likely wrong as drafted (on 2024-06-01 no one had
+  to comply yet: first compliance date 2024-10-01 per 1002.114(b)); 1002.105(b) changed 2026-06-30
+  (100 -> 1,000, new as-of pair); rescission question also covers open-end 1026.15(a)(3).
+
+## Golden set verification (2026-11-29)
+- 14 of 16 items verified by hand against the eCFR on each item's as-of date (verified_by sathvik-1901,
+  verified_on 2026-11-29, verified_source = point-in-time eCFR URL); each has notes on exceptions, scope
+  and paragraphs deliberately not expected. Pending: regb-1071-after (likely wrong as drafted) and
+  oos-reg-bi (proposal names 17 CFR 240.15l-1). Applied proposals are removed from proposals.yaml.
+- Citations narrowed where the answer sits in one subparagraph: 1026.19(f)(1)(ii)(A), 1026.23(a)(3)(i).
+  Kept broad on purpose (any child is a hit): 1026.43(c)(2), 1026.43(e)(2)(vi), 1026.35(b)(3), 1026.4(d)(1).
+  Rescission question now says closed-end credit (open-end 1026.15(a)(3) is not expected).
+- regb-1071-before verified as an abstention: subpart B is not in force before 2023-08-29; the
+  100-origination definition (1002.105(b), 2023-08-29 to 2026-06-30) belongs to regb-1071-after.
+- Hybrid on the 12 scored verified items (abstentions are not scored for recall): recall@10 0.792,
+  MRR 0.588, stale 0% with the as-of filter (8.3% without). Misses: regz-cd-timing, regz-rescission-period,
+  and 1005.11(c)(1) for rege-error-investigation. Diagnostic only: too few items to publish.
 
 ## GPU reranking (2026-11-29)
 - retrieval/device.py: device "auto" (default; $REGINTEL_DEVICE) = CUDA if a session really starts on it,
@@ -206,8 +226,8 @@ LLM for later phases: Anthropic API (not used yet).
 
 ## Next steps
 1. Week 3, remaining:
-   a. Verify the 16 drafts with reports/golden_worksheet.md (flags: 1071 may need 1002.107(a) and
-      1002.109(a)(1)(i); QM 2019/2023 worded differently; CD timing (A) vs (B)); then expand toward ~200
+   a. Verify the last 2 drafts with reports/golden_worksheet.md (regb-1071-after may need the
+      compliance-date nuance, 1002.107(a) and 1002.109(a)(1)(i); oos-reg-bi); then expand toward ~200
       (dev/test split, user phrasing, ~30 as-of pairs, ~20 abstentions).
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
