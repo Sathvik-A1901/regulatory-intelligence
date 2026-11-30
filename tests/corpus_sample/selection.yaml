@@ -1,0 +1,38 @@
+# Real eCFR XML committed for CI: units and versions that broke the parser before, or exercise
+# what the audit checks. Built from data/raw by `python -m evals.build_corpus_sample`; the files
+# under raw/ are the cache files themselves (same names, same bytes), plus a version index per
+# part filtered to these units. `dates` limits a unit to some versions (default: all of them).
+# eCFR text is a US government work (public domain).
+since: "2017-01-03"
+parts:
+  - title: 12
+    part: "1026"
+    name: Regulation Z (Truth in Lending)
+    units:
+      "1026.3": {why: "(i) after (h) read as a letter (2017); renumbering 2017-10-10"}
+      "1026.19": {why: "Loan Estimate / Closing Disclosure timing; golden items"}
+      "1026.42": {why: "known source error: (A) and (B) run together in (f)(4)(iii)"}
+      "1026.43": {why: "pre-2022 ASCII heading dashes; the 2021 general QM rewrite"}
+      Appendix H to Part 1026: {why: "model forms: images, FP-* tables of contents, H-4(C) / H-14 naming"}
+      Appendix J to Part 1026: {why: "appendix numbered like regulation text"}
+  - title: 12
+    part: "1002"
+    name: Regulation B (Equal Credit Opportunity)
+    units:
+      "1002.9": {why: "adverse action; golden items"}
+      "1002.102": {why: "reserved range '(k)-(l) [Reserved]' (2026-06-30)"}
+      "1002.105": {why: "subpart B starts 2023-08-29; threshold 100 -> 1,000 on 2026-06-30"}
+      "1002.114": {why: "compliance dates moved three times"}
+      Supplement I to Part 1002:
+        why: "comment 107(a)(5) printed twice (2026-06-30); comment 4(b)-1 rewritten (2026-07-21)"
+        dates: ["2026-06-30", "2026-07-21"]
+  - title: 12
+    part: "1005"
+    name: Regulation E (Electronic Fund Transfers)
+    units:
+      "1005.6": {why: "unauthorized-transfer liability; golden item"}
+      "1005.11": {why: "error resolution; golden item"}
+      "1005.18": {why: "prepaid rule renumbering 2019-04-01"}
+      Supplement I to Part 1005:
+        why: "prepaid renumbering (2019-04-01); 17(b)(2) numbering restart and repeated 32(b)(1)-2 (current)"
+        dates: ["2019-04-01", "2025-10-01"]

@@ -19,7 +19,11 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Unit tests (parser, versioning, entitlement gate)
-        run: pytest -q
+        run: pytest -q --ignore=tests/test_corpus_sample.py
+      - name: Ingest and audit the committed real-XML sample (must match its snapshot)
+        # tests/corpus_sample/: real eCFR cache files for 15 units of Regs Z, B and E, ingested offline
+        # and audited, including the chunk invariants. Rebuild: python -m evals.build_corpus_sample --snapshot
+        run: pytest -q tests/test_corpus_sample.py
       - name: Retrieval eval, smoke corpus
         # Gate is strict on the smoke set: these items are verified and must always pass.
         # The full-corpus gate on golden.yaml is added once items there are verified.

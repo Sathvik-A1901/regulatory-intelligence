@@ -40,6 +40,11 @@ listed in `evals/parse_audit_known.yaml` with the reason, and counted as known.
 | Units with no text that are not [Reserved] | 0 | 0 | 0 |
 | Citation flip-backs across versions | 0 | 0 | 0 |
 | Chunks storing doubled text | 0 | 0 | 0 |
+| Chunks sharing a chunk_id with another chunk | 0 | 0 | 0 |
+| Chunks with a bad or overlapping validity interval | 0 | 0 | 0 |
+| Chunks with a wrong or missing superseded_by link | 0 | 0 | 0 |
+| Chunks dated off the unit's eCFR version dates | 0 | 0 | 0 |
+| Chunks with an unknown or non-default access class | 0 | 0 | 0 |
 | Same text under a new citation (not gated) | 20 | 1 | 9 |
 | Duplicate citations, all Supplement I versions (not gated) | 825 | 62 | 55 |
 
@@ -84,5 +89,5 @@ python -m evals.parse_audit --fail-on-new
 Inputs and code this report was built from:
 
 - eCFR cache files read (XML + version index): 533, sha256 `dcacb6f8f357bb32bc64ddb12198d88a298089705989046c512e3733c60f5b1d`
-- `chunks.jsonl` sha256 `d90466a9fa85a58c8415524f4011336b6c9a015f798139e3b5a63abb03ac51e9`
-- `ingest/` + `evals/parse_audit.py` source sha256 `0cd260c3ccff7a7df734b37b5a380d7216312b75d1feb8644640f7a52197a015`
+- `chunks.jsonl` sha256 `90e2d22cdadaa743e9604e5297d78691f84a23cdfdd724030d915b46682044c9`
+- `ingest/` + `evals/parse_audit.py` source sha256 `1d355d3c7d387e22c0a97a82c1656f7d40d1dc2a6eef92df17e1974d20907b1f`

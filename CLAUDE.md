@@ -145,7 +145,8 @@ LLM for later phases: Anthropic API (not used yet).
   with `--offline` from the cached FR responses: 3083 chunks gained amending_documents, text unchanged.
 - Audit counts differ slightly from the scratch audit: units counted with >= 1 live version;
   'marked paragraphs' compared with blocks that have a path (the unmarked intro is not a paragraph).
-- Not in CI: the audit needs data/raw (gitignored). CI covers its checks via unit tests only.
+- The full audit needs data/raw (gitignored), so it runs locally; CI audits a committed real-XML sample
+  instead (see "Audit in CI" below).
 
 ## Week 3 started (2026-11-28): dense, hybrid (RRF), cross-encoder rerank, ablation
 - retrieval/dense.py: DenseRetriever, exact cosine over an in-process numpy matrix; FastEmbedEmbedder
@@ -216,6 +217,26 @@ LLM for later phases: Anthropic API (not used yet).
   regb-1071-after (neither 1002.105(b) nor 1002.114(b) in the top 10), and 1005.11(c)(1) for
   rege-error-investigation. Diagnostic only: too few items to publish.
 
+## Audit in CI, chunk invariants, chunk_id fix (2026-11-29)
+- tests/corpus_sample/: real eCFR cache files (72 files, 3.5 MB, byte-identical copies; .gitattributes keeps
+  them -text) for 15 units chosen in selection.yaml (1026.3/.19/.42/.43, App. H and J, 1002.9/.102/.105/.114,
+  1005.6/.11/.18, two versions each of Reg B and Reg E Supplement I), version indexes filtered to them.
+  tests/test_corpus_sample.py ingests it offline (no FR), audits it and compares with expected_audit.json;
+  its own CI step. Rebuild: `python -m evals.build_corpus_sample --snapshot` (needs data/raw). Reproduces the
+  known findings (1026.42 gap, current B/E Supplement I duplicates), so the known-list matching is tested too.
+- evals/parse_audit.py gated chunk invariants: duplicate_chunk_ids, interval_errors (order, overlap per
+  citation), supersession_errors (target exists, same citation, starts on valid_to; successor linked),
+  version_date_errors (against the eCFR version index, not our manifest), access_class_errors (class in
+  config/entitlements.yaml and the default for the kind). Full corpus: 0 new findings.
+- Bug found and fixed: make_chunk_id omitted the part, so Supplement I comments with the same number and
+  date in Regs Z, B and E shared an id (171 ids, 365 chunks, 150 ids with 2+ chunks in force). Hybrid RRF,
+  the expander and aliases key on chunk_id, so such chunks were merged or dropped at query time. Now
+  make_chunk_id(title, part, citation, valid_from); every chunk id changed, nothing else in chunks.jsonl did
+  (offline re-ingest; embedding cache is keyed by text). Retrieval on the 13 scored golden items unchanged
+  (bm25 0.538/0.306, hybrid 0.731/0.543, hybrid+expand+rerank 0.769/0.606): no item hit a collision.
+- Still open from the audit plan: text fidelity (XML paragraph text == chunk text), an independent oracle,
+  unmarked paragraphs, then the weekly freshness / FR coverage / content-trend warnings.
+
 ## GPU reranking (2026-11-29)
 - retrieval/device.py: device "auto" (default; $REGINTEL_DEVICE) = CUDA if a session really starts on it,
   else CPU; "cuda" errors instead of running on CPU; "cpu" forced. Checks the session's providers, since
@@ -244,5 +265,7 @@ Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity 
 ## Conventions
 - Python 3.12+, `pip install -e ".[dev]"`, set REGINTEL_CONTACT env var (User-Agent email).
 - Before committing: `ruff check .`, `pytest -q`, `python -m evals.run_suite --smoke --min-recall 1.0`.
+  If ingest/ or evals/parse_audit.py changed: `python -m evals.parse_audit --fail-on-new` (full corpus) and
+  rebuild the sample snapshot (`python -m evals.build_corpus_sample --snapshot`) when its output changes.
 - README states plainly what is real vs synthetic (entitlements are synthetic; fixtures abridged).
 - Never report draft golden items as results.

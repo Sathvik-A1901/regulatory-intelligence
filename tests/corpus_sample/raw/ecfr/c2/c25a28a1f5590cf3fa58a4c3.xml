@@ -1,0 +1,632 @@
+<?xml version="1.0" encoding="UTF-8"?> 
+<DIV9 N="Appendix H to Part 1026" TYPE="APPENDIX" hierarchy_metadata="{&quot;path&quot;:&quot;/on/_SUBSTITUTE_DATE_/title-12/part-1026/appendix-Appendix H to Part 1026&quot;,&quot;citation&quot;:&quot;Appendix H to Part 1026, Title 12&quot;}">
+<HEAD>Appendix H to Part 1026 - Closed-End Model Forms and Clauses
+</HEAD>
+<XREF ID="20161019" REFID="33">Link to an amendment published at 81 FR 72390, Oct. 19, 2016.</XREF>
+<XREF ID="20170705" REFID="5">This amendment was delayed in part until Apr. 19, 2018 at 82 FR 30948, July 5, 2017.</XREF>
+<FP-1>H-1 Credit Sale Model Form (§ 1026.18)
+</FP-1>
+<FP-1>H-2 Loan Model Form (§ 1026.18)
+</FP-1>
+<FP-1>H-3 Amount Financed Itemization Model Form (§ 1026.18(c))
+</FP-1>
+<FP-1>H-4(A) Variable-Rate Model Clauses (§ 1026.18(f)(1))
+</FP-1>
+<FP-1>H-4(B) Variable-Rate Model Clauses (§ 1026.18(f)(2))
+</FP-1>
+<FP-1>H-4(C) Variable-Rate Model Clauses (§ 1026.19(b))
+</FP-1>
+<FP-1>H-4(D)(1) Adjustable-Rate Mortgage Model Form (§ 1026.20(c))
+</FP-1>
+<FP-1>H-4(D)(2) Adjustable-Rate Mortgage Sample Form (§ 1026.20(c))
+</FP-1>
+<FP-1>H-4(D)(3) Adjustable-Rate Mortgage Model Form (§ 1026.20(d))
+</FP-1>
+<FP-1>H-4(D)(4) Adjustable-Rate Mortgage Sample Form (§ 1026.20(d))
+</FP-1>
+<FP-1>H-4(E) Fixed-Rate Mortgage Interest Rate and Payment Summary Model Clause (§ 1026.18(s))
+</FP-1>
+<FP-1>H-4(F) Adjustable-Rate Mortgage or Step-Rate Mortgage Interest Rate and Payment Summary Model Clause (§ 1026.18(s))
+</FP-1>
+<FP-1>H-4(G) Mortgage with Negative Amortization Interest Rate and Payment Summary Model Clause (§ 1026.18(s))
+</FP-1>
+<FP-1>H-4(H) Fixed-Rate Mortgage with Interest-Only Interest Rate and Payment Summary Model Clause (§ 1026.18(s))
+</FP-1>
+<FP-1>H-4(I) Adjustable-Rate Mortgage Introductory Rate Disclosure Model Clause (§ 1026.18(s)(2)(iii))
+</FP-1>
+<FP-1>H-4(J) Balloon Payment Disclosure Model Clause (§ 1026.18(s)(5))
+</FP-1>
+<FP-1>H-4(K) No Guarantee to Refinance Statement Model Clause (§ 1026.18(t))
+</FP-1>
+<FP-1>H-5 Demand Feature Model Clauses (§ 1026.18(i))
+</FP-1>
+<FP-1>H-6 Assumption Policy Model Clause (§ 1026.18(q))
+</FP-1>
+<FP-1>H-7 Required Deposit Model Clause (§ 1026.18(r))
+</FP-1>
+<FP-1>H-8 Rescission Model Form (General) (§ 1026.23)
+</FP-1>
+<FP-1>H-9 Rescission Model Form (Refinancing (with Original Creditor)) (§ 1026.23)
+</FP-1>
+<FP-1>H-10 Credit Sale Sample
+</FP-1>
+<FP-1>H-11 Installment Loan Sample
+</FP-1>
+<FP-1>H-12 Refinancing Sample
+</FP-1>
+<FP-1>H-13 Closed-End Transaction With Demand Feature Sample
+</FP-1>
+<FP-1>H-14 Variable-Rate Mortgage Sample (§ 1026.19(b))
+</FP-1>
+<FP-1>H-15 Closed-End Graduated-Payment Transaction Sample
+</FP-1>
+<FP-1>H-16 Mortgage Sample
+</FP-1>
+<FP-1>H-17(A) Debt Suspension Model Clause
+</FP-1>
+<FP-1>H-17(B) Debt Suspension Sample
+</FP-1>
+<FP-1>H-18 Private Education Loan Application and Solicitation Model Form
+</FP-1>
+<FP-1>H-19 Private Education Loan Approval Model Form
+</FP-1>
+<FP-1>H-20 Private Education Loan Final Model Form
+</FP-1>
+<FP-1>H-21 Private Education Loan Application and Solicitation Sample
+</FP-1>
+<FP-1>H-22 Private Education Loan Approval Sample
+</FP-1>
+<FP-1>H-23 Private Education Loan Final Sample
+</FP-1>
+<FP-1>H-24(A) Mortgage Loan Transaction Loan Estimate - Model Form
+</FP-1>
+<FP-1>H-24(B) Mortgage Loan Transaction Loan Estimate - Fixed Rate Loan Sample
+</FP-1>
+<FP-1>H-24(C) Mortgage Loan Transaction Loan Estimate - Interest Only Adjustable Rate Loan Sample
+</FP-1>
+<FP-1>H-24(D) Mortgage Loan Transaction Loan Estimate - Refinance Sample
+</FP-1>
+<FP-1>H-24(E) Mortgage Loan Transaction Loan Estimate - Balloon Payment Sample
+</FP-1>
+<FP-1>H-24(F) Mortgage Loan Transaction Loan Estimate - Negative Amortization Sample
+</FP-1>
+<FP-1>H-24(G) Mortgage Loan Transaction Loan Estimate - Modification to Loan Estimate for Transaction Not Involving Seller - Model Form
+</FP-1>
+<FP-1>H-25(A) Mortgage Loan Transaction Closing Disclosure - Model Form
+</FP-1>
+<FP-1>H-25(B) Mortgage Loan Transaction Closing Disclosure - Fixed Rate Loan Sample
+</FP-1>
+<FP-1>H-25(C) Mortgage Loan Transaction Closing Disclosure - Borrower Funds From Second-Lien Loan in Summaries of Transactions Sample
+</FP-1>
+<FP-1>H-25(D) Mortgage Loan Transaction Closing Disclosure - Borrower Satisfaction of Seller's Second-Lien Loan Outside of Closing in Summaries of Transactions Sample
+</FP-1>
+<FP-1>H-25(E) Mortgage Loan Transaction Closing Disclosure - Refinance Transaction Sample
+</FP-1>
+<FP-1>H-25(F) Mortgage Loan Transaction Closing Disclosure - Refinance Transaction Sample (amount in excess of § 1026.19(e)(3))
+</FP-1>
+<FP-1>H-25(G) Mortgage Loan Transaction Closing Disclosure - Refinance Transaction With Cash From Consumer at Consummation Sample
+</FP-1>
+<FP-1>H-25(H) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Cost Details - Model Form
+</FP-1>
+<FP-1>H-25(I) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Disclosure for Disclosure Provided to Seller - Model Form
+</FP-1>
+<FP-1>H-25(J) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Disclosure for Transaction Not Involving Seller - Model Form
+</FP-1>
+<FP-1>H-26 Mortgage Loan Transaction - Pre-Loan Estimate Statement - Model Form
+</FP-1>
+<FP-1>H-27(A) Mortgage Loan Transaction - Written List of Providers - Model Form
+</FP-1>
+<FP-1>H-27(B) Mortgage Loan Transaction - Sample of Written List of Providers
+</FP-1>
+<FP-1>H-27(C) Mortgage Loan Transaction - Sample of Written List of Providers with Services You Cannot Shop For
+</FP-1>
+<FP-1>H-28(A) Mortgage Loan Transaction Loan Estimate - Spanish Language Model Form
+</FP-1>
+<FP-1>H-28(B) Mortgage Loan Transaction Loan Estimate - Spanish Language Purchase Sample
+</FP-1>
+<FP-1>H-28(C) Mortgage Loan Transaction Loan Estimate - Spanish Language Refinance Sample
+</FP-1>
+<FP-1>H-28(D) Mortgage Loan Transaction Loan Estimate - Spanish Language Balloon Payment Sample
+</FP-1>
+<FP-1>H-28(E) Mortgage Loan Transaction Loan Estimate - Spanish Language Negative Amortization Sample
+</FP-1>
+<FP-1>H-28(F) Mortgage Loan Transaction Closing Disclosure - Spanish Language Model Form
+</FP-1>
+<FP-1>H-28(G) Mortgage Loan Transaction Closing Disclosure - Spanish Language Purchase Sample
+</FP-1>
+<FP-1>H-28(H) Mortgage Loan Transaction Closing Disclosure - Spanish Language Refinance Sample
+</FP-1>
+<FP-1>H-28(I) Mortgage Loan Transaction Loan Estimate - Modification to Loan Estimate for Transaction Not Involving Seller - Spanish Language Model Form
+</FP-1>
+<FP-1>H-28(J) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Disclosure for Transaction Not Involving Seller - Spanish Language Model Form
+</FP-1>
+<FP-1>H-29 Escrow Cancellation Notice Model Form (§ 1026.20(e))
+</FP-1>
+<FP-1>H-30(A) Sample Form of Periodic Statement (§ 1026.41)
+</FP-1>
+<FP-1>H-30(B) Sample Form of Periodic Statement with Delinquency Box (§ 1026.41)
+</FP-1>
+<FP-1>H-30(C) Sample Form of Periodic Statement for a Payment-Option Loan (§ 1026.41)
+</FP-1>
+<FP-1>H-30(D) Sample Clause for Homeownership Counselor Contact Information (§ 1026.41)
+</FP-1>
+<FP-1>H-30(E) Sample Form of Periodic Statement for Consumer in Chapter 7 or Chapter 11 Bankruptcy
+</FP-1>
+<FP-1>H-30(F) Sample Form of Periodic Statement for Consumer in Chapter 12 or Chapter 13 Bankruptcy
+</FP-1>
+<img src="/graphics/er22de11.033.gif"></img>
+<img src="/graphics/er22de11.034.gif"></img>
+<img src="/graphics/er22de11.035.gif"></img>
+<HD1>H-4(C) - Variable Rate Model Clauses
+</HD1>
+<P>This disclosure describes the features of the adjustable-rate mortgage (ARM) program you are considering. Information on other ARM programs is available upon request.</P>
+<HD2>How Your Interest Rate and Payment Are Determined
+</HD2>
+<P>• Your interest rate will be based on [an index plus a margin] [a formula].</P>
+<P>• Your payment will be based on the interest rate, loan balance, and loan term.</P>
+<FP-1> - [The interest rate will be based on (identification of index) plus our margin. Ask for our current interest rate and margin.]
+</FP-1>
+<FP-1> - [The interest rate will be based on (identification of formula). Ask us for our current interest rate.]
+</FP-1>
+<FP-1> - Information about the index [formula for rate adjustments] is published [can be found] ___.
+</FP-1>
+<FP-1> - [The initial interest rate is not based on the (index) (formula) used to make later adjustments. Ask us for the amount of current interest rate discounts.]
+</FP-1>
+<HD2>How Your Interest Rate Can Change
+</HD2>
+<P>• Your interest rate can change (frequency).</P>
+<P>• [Your interest rate cannot increase or decrease more than __ percentage points at each adjustment.]</P>
+<P>• Your interest rate cannot increase [or decrease] more than __ percentage points over the term of the loan.</P>
+<HD2>How Your Payment Can Change
+</HD2>
+<P>• Your payment can change (frequency) based on changes in the interest rate.</P>
+<P>• [Your payment cannot increase more than (amount or percentage) at each adjustment.]</P>
+<P>• [You will be notified at least 210, but no more than 240, days before first payment at the adjusted level is due after the initial interest rate adjustment of the loan. This notice will contain information about the adjustment, including the interest rate, payment amount, and loan balance.]</P>
+<P>• [You will be notified at least 60, but no more than 120, days before first payment at the adjusted level is due after any interest rate adjustment resulting in a corresponding payment change. This notice will contain information about the adjustment, including the interest rate, payment amount, and loan balance.]</P>
+<P>• [For example, on a $10,000 [term] loan with an initial interest rate of __ [(the rate shown in the interest rate column below for the year 19 __)] [(in effect (month) (year)], the maximum amount that the interest rate can rise under this program is __ percentage points, to __%, and the monthly payment can rise from a first-year payment of $__ to a maximum of $__ in the __ year. To see what your payments would be, divide your mortgage amount by $10,000; then multiply the monthly payment by that amount. (For example, the monthly payment for a mortgage amount of $60,000 would be: $60,000 ÷ $10,000 = 6; 6 × __ = $__ per month.)]</P>
+<HD2>[Example
+</HD2>
+<P>The example below shows how your payments would have changed under this ARM program based on actual changes in the index from 1982 to 1996. This does not necessarily indicate how your index will change in the future.</P>
+<P>The example is based on the following assumptions:</P>
+<DIV width="100%"><DIV class="gpotbl_div"><TABLE border="1" cellpadding="1" cellspacing="1" class="gpotbl_table" frame="void" width="100%"><TR><TH class="gpotbl_colhed" scope="col">
+</TH><TH class="gpotbl_colhed" scope="col">
+</TH></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Amount</TD><TD align="left" class="gpotbl_cell">$10,000.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Term</TD><TD align="left" class="gpotbl_cell"> - - .
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Change date</TD><TD align="left" class="gpotbl_cell"> - - .
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Payment adjustment</TD><TD align="left" class="gpotbl_cell">(frequency).
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Interest adjustment</TD><TD align="left" class="gpotbl_cell">(frequency).
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">[Margin] *</TD><TD align="left" class="gpotbl_cell"> - - .
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">Caps __ [periodic interest rate cap].
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">__ [lifetime interest rate cap.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">__ [payment cap].
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">[Interest rate carryover].
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">[Negative amortization].
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">[Interest rate discount].**
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">Index(identification of index or formula).
+</TD></TR></TABLE></DIV><DIV class="table_foot"><P class="gpotbl_note">* This is a margin we have used recently, your margin may be different.</P><P class="gpotbl_note">** This is the amount of a discount we have provided recently; your loan may be discounted by a different amount.]</P></DIV></DIV>
+<DIV width="100%"><DIV class="gpotbl_div"><TABLE border="1" cellpadding="1" cellspacing="1" class="gpotbl_table" frame="void" width="100%"><TR><TH class="gpotbl_colhed" scope="col">Year
+</TH><TH class="gpotbl_colhed" scope="col">Index
+<br></br>(%)
+</TH><TH class="gpotbl_colhed" scope="col">Margin
+<br></br>(percentage
+<br></br>points)
+</TH><TH class="gpotbl_colhed" scope="col">Interest
+<br></br>rate
+<br></br>(%)
+</TH><TH class="gpotbl_colhed" scope="col">Monthly
+<br></br>payment
+<br></br>($)
+</TH><TH class="gpotbl_colhed" scope="col">Remaining
+<br></br>balance
+<br></br>($)
+</TH></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1982</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1983</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1984</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1985</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1986</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1987</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1988</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1989</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1990</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1991</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1992</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1993</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1994</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1995</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1996</TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD><TD align="right" class="gpotbl_cell"></TD></TR></TABLE></DIV><DIV class="table_foot"><P class="gpotbl_note"><E T="02">Note:</E> To see what your payments would have been during that period, divide your mortgage amount by $10,000; then multiply the monthly payment by that amount. (For example, in 1996 the monthly payment for a mortgage amount of $60,000 taken out in 1982 would be: $60,000 ÷ $10,000 = 6; 6 × __ = $__ per month.)</P></DIV></DIV>
+<img src="/graphics/er14fe13.003.gif"></img>
+<img src="/graphics/er14fe13.004.gif"></img>
+<img src="/graphics/er14fe13.005.gif"></img>
+<img src="/graphics/er14fe13.006.gif"></img>
+<img src="/graphics/er14fe13.007.gif"></img>
+<img src="/graphics/er22de11.039.gif"></img>
+<HD1>H-4(I) - Introductory Rate Model Clause
+</HD1>
+<P>[Introductory Rate Notice</P>
+<P>You have a discounted introductory rate of ____ % that ends after (period).</P>
+<P>In the (period in sequence), even if market rates do not change, this rate will increase to __ %.]</P>
+<HD1>H-4(J) - Balloon Payment Model Clause
+</HD1>
+<P>[Final Balloon Payment due (date): $______]</P>
+<HD1>H-4(K) - “No-Guarantee-to-Refinance” Statement Model Clause
+</HD1>
+<P>There is no guarantee that you will be able to refinance to lower your rate and payments.</P>
+<img src="/graphics/er22de11.040.gif"></img>
+<img src="/graphics/er22de11.041.gif"></img>
+<HD1>H-9 - Rescission Model Form (Refinancing With Original Creditor)
+</HD1>
+<HD3>NOTICE OF RIGHT TO CANCEL
+</HD3>
+<HD3>Your Right To Cancel
+</HD3>
+<P>You are entering into a new transaction to increase the amount of credit previously provided to you. Your home is the security for this new transaction. You have a legal right under Federal law to cancel this new transaction, without cost, within three business days from whichever of the following events occurs last:</P>
+<P>(1) the date of this new transaction, which is ______; or</P>
+<P>(2) the date you received your new Truth in Lending disclosures; or</P>
+<P>(3) the date you received this notice of your right to cancel.</P>
+<P>If you cancel this new transaction, it will not affect any amount that you presently owe. Your home is the security for that amount. Within 20 calendar days after we receive your notice of cancellation of this new transaction, we must take the steps necessary to reflect the fact that your home does not secure the increase of credit. We must also return any money you have given to us or anyone else in connection with this new transaction.</P>
+<P>You may keep any money we have given you in this new transaction until we have done the things mentioned above, but you must then offer to return the money at the address below.</P>
+<P>If we do not take possession of the money within 20 calendar days of your offer, you may keep it without further obligation.</P>
+<HD3>How To Cancel
+</HD3>
+<P>If you decide to cancel this new transaction, you may do so by notifying us in writing, at</P>
+<FP-DASH></FP-DASH>
+<FP>(Creditor's name and business address).
+</FP>
+<P>You may use any written statement that is signed and dated by you and states your intention to cancel, or you may use this notice by dating and signing below. Keep one copy of this notice because it contains important information about your rights.</P>
+<P>If you cancel by mail or telegram, you must send the notice no later than midnight of</P>
+<FP-DASH></FP-DASH>
+<FP-DASH>(Date)
+</FP-DASH>
+<FP>(or midnight of the third business day following the latest of the three events listed above).
+</FP>
+<P>If you send or deliver your written notice to cancel some other way, it must be delivered to the above address no later than that time.</P>
+<HD3>I WISH TO CANCEL
+</HD3>
+<FP-DASH>Consumer's Signature
+</FP-DASH>
+<FP-DASH>Date
+</FP-DASH>
+<img src="/graphics/er22de11.042.gif"></img>
+<img src="/graphics/er22de11.043.gif"></img>
+<img src="/graphics/er22de11.044.gif"></img>
+<HD1>H-13 - Closed-End Transaction With Demand Feature Sample
+</HD1>
+<img src="/graphics/er31de13.004.gif"></img>
+<HD1>H-14 - Variable Rate Mortgage Sample
+</HD1>
+<P>This disclosure describes the features of the adjustable-rate mortgage (ARM) program you are considering. Information on other ARM programs is available upon request.</P>
+<HD2>How Your Interest Rate and Payment Are Determined
+</HD2>
+<P>• Your interest rate will be based on an index rate plus a margin.</P>
+<P>• Your payment will be based on the interest rate, loan balance, and loan term.</P>
+<P>- The interest rate will be based on the weekly average yield on United States Treasury securities adjusted to a constant maturity of 1 year (your index), plus our margin. Ask us for our current interest rate and margin.</P>
+<P>- Information about the index rate is published weekly in the Wall Street Journal.</P>
+<P>• Your interest rate will equal the index rate plus our margin unless your interest rate “caps” limit the amount of change in the interest rate.</P>
+<HD2>How Your Interest Rate Can Change
+</HD2>
+<P>• Your interest rate can change yearly.</P>
+<P>• Your interest rate cannot increase or decrease more than 2 percentage points per year.</P>
+<P>• Your interest rate cannot increase or decrease more than 5 percentage points over the term of the loan.</P>
+<HD2>How Your Monthly Payment Can Change
+</HD2>
+<P>• Your monthly payment can increase or decrease substantially based on annual changes in the interest rate.</P>
+<P>• [For example, on a $10,000, 30-year loan with an initial interest rate of 12.41 percent in effect in July 1996, the maximum amount that the interest rate can rise under this program is 5 percentage points, to 17.41 percent, and the monthly payment can rise from a first-year payment of $106.03 to a maximum of $145.34 in the fourth year. To see what your payment is, divide your mortgage amount by $10,000; then multiply the monthly payment by that amount. (For example, the monthly payment for a mortgage amount of $60,000 would be: $60,000 ÷ $10,000 = 6; 6 × 106.03 = $636.18 per month.)]</P>
+<P>• [You will be notified at least 210, but no more than 240, days before first payment at the adjusted level is due after the initial interest rate adjustment of the loan. This notice will contain information about the adjustment, including the interest rate, payment amount, and loan balance.]</P>
+<P>• [You will be notified at least 60, but no more than 120, days before first payment at the adjusted level is due after any interest rate adjustment resulting in a corresponding payment change. This notice will contain information about the adjustment, including the interest rate, payment amount, and loan balance.]</P>
+<HD2>[Example
+</HD2>
+<P>The example below shows how your payments would have changed under this ARM program based on actual changes in the index from 1982 to 1996. This does not necessarily indicate how your index will change in the future. The example is based on the following assumptions:</P>
+<DIV width="100%"><DIV class="gpotbl_div"><TABLE border="1" cellpadding="1" cellspacing="1" class="gpotbl_table" frame="void" width="100%"><TR><TH class="gpotbl_colhed" scope="col">
+</TH><TH class="gpotbl_colhed" scope="col">
+</TH></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Amount</TD><TD align="left" class="gpotbl_cell">$10,000.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Term</TD><TD align="left" class="gpotbl_cell">30 years.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Payment adjustment</TD><TD align="left" class="gpotbl_cell">1 year.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Interest adjustment</TD><TD align="left" class="gpotbl_cell">1 year.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">Margin</TD><TD align="left" class="gpotbl_cell">3 percentage points.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">Caps 2 percentage points annual interest rate.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">5 percentage points lifetime interest rate.
+</TD></TR><TR><TD align="left" class="gpotbl_cell" colspan="2" scope="row">Index Weekly average yield on U.S. Treasury securities adjusted to a constant maturity of one year.</TD></TR></TABLE></DIV></DIV>
+<DIV width="100%"><DIV class="gpotbl_div"><TABLE border="1" cellpadding="1" cellspacing="1" class="gpotbl_table" frame="void" width="100%"><TR><TH class="gpotbl_colhed" scope="col">Year
+<br></br>(as of 1st week ending in July)
+</TH><TH class="gpotbl_colhed" scope="col">Index
+</TH><TH class="gpotbl_colhed" scope="col">Margin *
+<br></br>(percentage points)
+</TH><TH class="gpotbl_colhed" scope="col">Interest
+<br></br>rate
+<br></br>(%)
+</TH><TH class="gpotbl_colhed" scope="col">Monthly
+<br></br>payment
+<br></br>($)
+</TH><TH class="gpotbl_colhed" scope="col">Remaining
+<br></br>balance
+<br></br>($)
+</TH></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1982</TD><TD align="right" class="gpotbl_cell">14.41</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">17.41</TD><TD align="right" class="gpotbl_cell">145.90</TD><TD align="right" class="gpotbl_cell">9,989.37
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1983</TD><TD align="right" class="gpotbl_cell">9.78</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">* * 15.41</TD><TD align="right" class="gpotbl_cell">129.81</TD><TD align="right" class="gpotbl_cell">9,969.66
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1984</TD><TD align="right" class="gpotbl_cell">12.17</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">15.17</TD><TD align="right" class="gpotbl_cell">127.91</TD><TD align="right" class="gpotbl_cell">9,945.51
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1985</TD><TD align="right" class="gpotbl_cell">7.66</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">** 13.17</TD><TD align="right" class="gpotbl_cell">112.43</TD><TD align="right" class="gpotbl_cell">9,903.70
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1986</TD><TD align="right" class="gpotbl_cell">6.36</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,848.94
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1987</TD><TD align="right" class="gpotbl_cell">6.71</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,786.98
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1988</TD><TD align="right" class="gpotbl_cell">7.52</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,716.88
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1989</TD><TD align="right" class="gpotbl_cell">7.97</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,637.56
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1990</TD><TD align="right" class="gpotbl_cell">8.06</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,547.83
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1991</TD><TD align="right" class="gpotbl_cell">6.40</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,446.29
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1992</TD><TD align="right" class="gpotbl_cell">3.96</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,331.56
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1993</TD><TD align="right" class="gpotbl_cell">3.42</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,201.61
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1994</TD><TD align="right" class="gpotbl_cell">5.47</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">9,054.72
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1995</TD><TD align="right" class="gpotbl_cell">5.53</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">8,888.52
+</TD></TR><TR><TD align="left" class="gpotbl_cell" scope="row">1996</TD><TD align="right" class="gpotbl_cell">5.82</TD><TD align="right" class="gpotbl_cell">3</TD><TD align="right" class="gpotbl_cell">*** 12.41</TD><TD align="right" class="gpotbl_cell">106.73</TD><TD align="right" class="gpotbl_cell">8,700.37
+</TD></TR></TABLE></DIV><DIV class="table_foot"><P class="gpotbl_note">* This is a margin we have used recently; your margin may be different.</P><P class="gpotbl_note">** This interest rate reflects a 2 percentage point annual interest rate cap.</P><P class="gpotbl_note">*** This interest rate reflects a 5 percentage point lifetime interest rate cap.</P><P class="gpotbl_note"><E T="02">Note:</E> To see what your payments would have been during that period, divide your mortgage amount by $10,000; then multiply the monthly payment by that amount. (For example, in 1996 the monthly payment for a mortgage amount of $60,000 taken out in 1982 would be: $60,000 ÷ $10,000 = 6; 6 × $106.73 = $640.38.)]</P></DIV></DIV>
+<P>• [You will be notified at least 210, but no more than 240, days before first payment at the adjusted level is due after the initial interest rate adjustment of the loan. This notice will contain information about the adjustment, including the interest rate, payment amount, and loan balance.]</P>
+<P>• [You will be notified at least 60, but no more than 120, days before first payment at the adjusted level is due after any interest rate adjustment resulting in a corresponding payment change. This notice will contain information about the adjustment, including the interest rate, payment amount, and loan balance.]</P>
+<HD1>H-15 Closed-End Graduated Payment Transaction Sample
+</HD1>
+<img src="/graphics/er31de13.005.gif"></img>
+<img src="/graphics/er22de11.049.gif"></img>
+<HD1>H-17(A) Debt Suspension Model Clause
+</HD1>
+<P>Please enroll me in the optional [insert name of program], and bill my account the fee of [insert charge for the initial term of coverage]. I understand that enrollment is not required to obtain credit. I also understand that depending on the event, the protection may only temporarily suspend my duty to make minimum payments, not reduce the balance I owe. I understand that my balance will actually grow during the suspension period as interest continues to accumulate.</P>
+<P>[To Enroll, Sign Here]/[To Enroll, Initial Here].</P>
+<FP-DASH>X
+</FP-DASH>
+<HD1>H-17(B) Debt Suspension Sample
+</HD1>
+<P>Please enroll me in the optional [name of program], and bill my account the fee of $200.00. I understand that enrollment is not required to obtain credit. I also understand that depending on the event, the protection may only temporarily suspend my duty to make minimum payments, not reduce the balance I owe. I understand that my balance will actually grow during the suspension period as interest continues to accumulate.</P>
+<P>To Enroll, Initial Here.</P>
+<FP-DASH>X
+</FP-DASH>
+<img src="/graphics/er22de11.050.gif"></img>
+<img src="/graphics/er22de11.051.gif"></img>
+<img src="/graphics/er22de11.052.gif"></img>
+<img src="/graphics/er22de11.053.gif"></img>
+<img src="/graphics/er22de11.054.gif"></img>
+<img src="/graphics/er22de11.055.gif"></img>
+<img src="/graphics/er22de11.056.gif"></img>
+<img src="/graphics/er22de11.057.gif"></img>
+<img src="/graphics/er22de11.058.gif"></img>
+<img src="/graphics/er22de11.059.gif"></img>
+<img src="/graphics/er22de11.060.gif"></img>
+<img src="/graphics/er22de11.061.gif"></img>
+<HD1>H-24(A) Mortgage Loan Transaction Loan Estimate - Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model Loan Estimate that illustrates the application of the content requirements in § 1026.37. This form provides two variations of page one, four variations of page two, and four variations of page three, reflecting the variable content requirements in § 1026.37.</P>
+<img src="/graphics/er31de13.006.gif"></img>
+<img src="/graphics/er31de13.007.gif"></img>
+<img src="/graphics/er31de13.008.gif"></img>
+<img src="/graphics/er31de13.009.gif"></img>
+<img src="/graphics/er31de13.010.gif"></img>
+<img src="/graphics/er31de13.011.gif"></img>
+<img src="/graphics/er31de13.012.gif"></img>
+<img src="/graphics/er31de13.013.gif"></img>
+<img src="/graphics/er31de13.014.gif"></img>
+<img src="/graphics/er31de13.015.gif"></img>
+<HD1>H-24(B) Mortgage Loan Transaction Loan Estimate - Fixed Rate Loan Sample
+</HD1>
+<P><I>Description:</I> This is a sample of a completed Loan Estimate for a fixed rate loan. This loan is for the purchase of property at a sale price of $180,000 and has a loan amount of $162,000, a 30-year loan term, a fixed interest rate of 3.875 percent, and a prepayment penalty equal to 2.00 percent of the outstanding principal balance of the loan for the first two years after consummation of the transaction. The consumer has elected to lock the interest rate. The creditor requires an escrow account and that the consumer pay for private mortgage insurance.</P>
+<img src="/graphics/er31de13.016.gif"></img>
+<img src="/graphics/er31de13.017.gif"></img>
+<img src="/graphics/er31de13.018.gif"></img>
+<HD1>H-24(C) Mortgage Loan Transaction Loan Estimate - Interest Only Adjustable Rate Loan Sample
+</HD1>
+<P><I>Description:</I> This is a sample of a completed Loan Estimate for an adjustable rate loan with interest only payments. This loan is for the purchase of property at a sale price of $240,000 and has a loan amount of $211,000 and a 30-year loan term. For the first five years of the loan term, the scheduled payments cover only interest and the loan has an introductory interest rate that is fixed at 4.00 percent. After five years, the payments include principal and the interest rate adjusts every three years based on the value of the Monthly Treasury Average index plus a margin of 4.00 percent. The consumer has elected to lock the interest rate. The creditor does not require an escrow account with the loan. The creditor requires that the consumer pay for private mortgage insurance.</P>
+<img src="/graphics/er31de13.019.gif"></img>
+<img src="/graphics/er31de13.020.gif"></img>
+<img src="/graphics/er31de13.021.gif"></img>
+<HD1>H-24(D) Mortgage Loan Transaction Loan Estimate - Refinance Sample
+</HD1>
+<P><I>Description:</I> This is a sample of a completed Loan Estimate for a transaction that is for a refinance of an existing mortgage loan that secures the property, for which the consumer is estimated to receive funds from the transaction. The estimated property value is $180,000, the loan amount is $150,000, the estimated outstanding balance of the existing mortgage loan is $120,000, and the interest rate is 4.25 percent. The consumer has elected to lock the interest rate. The creditor requires an escrow account and that the consumer pay for private mortgage insurance.</P>
+<img src="/graphics/er31de13.022.gif"></img>
+<img src="/graphics/er31de13.023.gif"></img>
+<img src="/graphics/er31de13.024.gif"></img>
+<HD1>H-24(E) Mortgage Loan Transaction Loan Estimate - Balloon Payment Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the information required by § 1026.37(a) through (c) for a transaction with a loan term of seven years that includes a final balloon payment.</P>
+<img src="/graphics/er31de13.025.gif"></img>
+<HD1>H-24(F) Mortgage Loan Transaction Loan Estimate - Negative Amortization Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the information required by § 1026.37(a) and (b) for a transaction with negative amortization.</P>
+<img src="/graphics/er31de13.026.gif"></img>
+<HD1>H-24(G) Mortgage Loan Transaction Loan Estimate - Modification to Loan Estimate for Transaction Not Involving Seller - Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model Loan Estimate that illustrates the application of the content requirements in § 1026.37, with the optional alternative tables permitted by § 1026.37(d)(2) and (h)(2) for transactions without a seller. This form provides one variation of page one, four variations of page two, and four variations of page three, reflecting the variable content requirements in § 1026.37.</P>
+<img src="/graphics/er31de13.027.gif"></img>
+<img src="/graphics/er31de13.028.gif"></img>
+<img src="/graphics/er31de13.029.gif"></img>
+<img src="/graphics/er31de13.030.gif"></img>
+<img src="/graphics/er31de13.031.gif"></img>
+<img src="/graphics/er31de13.032.gif"></img>
+<img src="/graphics/er31de13.033.gif"></img>
+<img src="/graphics/er31de13.034.gif"></img>
+<img src="/graphics/er31de13.035.gif"></img>
+<HD1>H-25(A) Mortgage Loan Transaction Closing Disclosure - Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model Closing Disclosure that illustrates the content requirements in § 1026.38. This form provides three variations of page one, one page two, one page three, four variations of page four, and four variations of page five, reflecting the variable content requirements in § 1026.38. This form does not reflect modifications permitted under § 1026.38(t).</P>
+<img src="/graphics/er31de13.036.gif"></img>
+<img src="/graphics/er31de13.037.gif"></img>
+<img src="/graphics/er31de13.038.gif"></img>
+<img src="/graphics/er31de13.039.gif"></img>
+<img src="/graphics/er31de13.041.gif"></img>
+<img src="/graphics/er31de13.042.gif"></img>
+<img src="/graphics/er31de13.043.gif"></img>
+<img src="/graphics/er31de13.044.gif"></img>
+<img src="/graphics/er31de13.045.gif"></img>
+<img src="/graphics/er31de13.046.gif"></img>
+<img src="/graphics/er31de13.047.gif"></img>
+<img src="/graphics/er31de13.048.gif"></img>
+<img src="/graphics/er31de13.049.gif"></img>
+<HD1>H-25(B) Mortgage Loan Transaction Closing Disclosure - Fixed Rate Loan Sample
+</HD1>
+<P><I>Description:</I> This is a sample of a completed Closing Disclosure for the fixed rate loan illustrated by form H-24(B). The purpose, product, sale price, loan amount, loan term, and interest rate have not changed from the estimates provided on the Loan Estimate. The creditor requires an escrow account and that the consumer pay for private mortgage insurance for the transaction.</P>
+<img src="/graphics/er31de13.050.gif"></img>
+<img src="/graphics/er31de13.051.gif"></img>
+<img src="/graphics/er31de13.052.gif"></img>
+<img src="/graphics/er31de13.053.gif"></img>
+<img src="/graphics/er31de13.054.gif"></img>
+<HD1>H-25(C) Mortgage Loan Transaction Closing Disclosure - Borrower Funds From Second-Lien Loan in Summaries of Transactions Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the information required on the Closing Disclosure by § 1026.38(j) for disclosure of consumer funds from a simultaneous second-lien credit transaction not otherwise disclosed pursuant to § 1026.38(j)(2)(iii) or (iv) that is used to finance part of the purchase price of the property subject to the transaction.</P>
+<img src="/graphics/er31de13.055.gif"></img>
+<HD1>H-25(D) Mortgage Loan Transaction Closing Disclosure - Borrower Satisfaction of Seller's Second-Lien Loan Outside of Closing in Summaries of Transactions Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the information required on the Closing Disclosure by § 1026.38(j) and (k) for the satisfaction of a junior-lien transaction by the consumer, which was not paid from closing funds.</P>
+<img src="/graphics/er31de13.056.gif"></img>
+<HD1>H-25(E) Mortgage Loan Transaction Closing Disclosure - Refinance Transaction Sample
+</HD1>
+<P><I>Description:</I> This is a sample of a completed Closing Disclosure for the refinance transaction illustrated by form H-24(D). The purpose, loan amount, loan term, and interest rate have not changed from the estimates provided on the Loan Estimate. The outstanding balance of the existing mortgage loan securing the property was less than estimated on the Loan Estimate. The creditor requires an escrow account and that the consumer pay for private mortgage insurance for the transaction.</P>
+<img src="/graphics/er31de13.057.gif"></img>
+<img src="/graphics/er31de13.058.gif"></img>
+<img src="/graphics/er31de13.059.gif"></img>
+<img src="/graphics/er31de13.060.gif"></img>
+<img src="/graphics/er31de13.061.gif"></img>
+<HD1>H-25(F) Mortgage Loan Transaction Closing Disclosure - Refinance Transaction Sample (Amount in Excess of § 1026.19(e)(3))
+</HD1>
+<P><I>Description:</I> This is a sample of the completed disclosures required by § 1026.38(e) and (h) for a completed Closing Disclosure for the refinance transaction illustrated by form H-24(D). The Closing Costs have increased in excess of the good faith requirements of § 1026.19(e)(3) by $200, for which the creditor has provided a refund under § 1026.19(f)(2)(v).</P>
+<img src="/graphics/er31de13.062.gif"></img>
+<HD1>H-25(G) Mortgage Loan Transaction Closing Disclosure - Refinance Transaction With Cash From Consumer at Consummation
+</HD1>
+<P><I>Description:</I> This is a sample of a completed Closing Disclosure for a refinance transaction in which the consumer must pay additional funds to satisfy the existing mortgage loan securing the property and other existing debt to consummate the transaction.</P>
+<img src="/graphics/er31de13.063.gif"></img>
+<img src="/graphics/er31de13.064.gif"></img>
+<img src="/graphics/er31de13.065.gif"></img>
+<img src="/graphics/er31de13.066.gif"></img>
+<img src="/graphics/er31de13.067.gif"></img>
+<HD1>H-25(H) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Cost Details - Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model form of the modification to Closing Cost Details permitted by § 1026.38(t)(5)(iv)(B).</P>
+<img src="/graphics/er31de13.068.gif"></img>
+<img src="/graphics/er31de13.069.gif"></img>
+<HD1>H-25(I) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Disclosure for Disclosure Provided to Seller - Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model form of the modification permitted by § 1026.38(t)(5)(vi).</P>
+<img src="/graphics/er31de13.070.gif"></img>
+<img src="/graphics/er31de13.071.gif"></img>
+<HD1>H-25(J) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Disclosure for Transaction Not Involving Seller - Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model form of the alternative disclosures and modifications permitted by § 1026.38(d)(2), (e), and (t)(5)(vii) for transactions without a seller.</P>
+<img src="/graphics/er31de13.072.gif"></img>
+<img src="/graphics/er31de13.073.gif"></img>
+<img src="/graphics/er31de13.074.gif"></img>
+<img src="/graphics/er31de13.075.gif"></img>
+<img src="/graphics/er31de13.076.gif"></img>
+<img src="/graphics/er31de13.077.gif"></img>
+<img src="/graphics/er31de13.078.gif"></img>
+<img src="/graphics/er31de13.079.gif"></img>
+<img src="/graphics/er31de13.080.gif"></img>
+<img src="/graphics/er31de13.081.gif"></img>
+<img src="/graphics/er31de13.082.gif"></img>
+<img src="/graphics/er31de13.083.gif"></img>
+<HD1>H-26 Mortgage Loan Transaction - Pre-Loan Estimate Statement - Model Form
+</HD1>
+<P><I>Description:</I> This is a model of the statement required by § 1026.19(e)(2)(ii) to be stated at the top of the front of the first page of a written estimate of terms or costs specific to a consumer that is provided to a consumer before the consumer receives the disclosures required under § 1026.19(e)(1)(i).</P>
+<img src="/graphics/er31de13.084.gif"></img>
+<HD1>H-27(A) Mortgage Loan Transaction - Written List of Providers - Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model form for the written list of settlement service providers required by § 1026.19(e)(1)(vi) and the statement required by § 1026.19(e)(1)(vi)(C) that the consumer may select a settlement service provider that is not on the list.</P>
+<img src="/graphics/er31de13.085.gif"></img>
+<HD1>H-27(B) Mortgage Loan Transaction - Sample of Written List of Providers
+</HD1>
+<P><I>Description:</I> This is a sample of the Written List of Providers for the transaction in the sample Loan Estimate illustrated by form H-24(B).</P>
+<img src="/graphics/er31de13.086.gif"></img>
+<HD1>H-27(C) Mortgage Loan Transaction - Sample of Written List of Providers With Services You Cannot Shop for
+</HD1>
+<P><I>Description:</I> This is a sample of the Written List of Providers with information about the providers selected by the creditor for the charges disclosed pursuant to § 1026.37(f)(2).</P>
+<img src="/graphics/er31de13.087.gif"></img>
+<HD1>H-28(A) Mortgage Loan Transaction Loan Estimate - Spanish Language Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model Loan Estimate that illustrates the application of the content requirements in § 1026.37, and is translated into the Spanish language as permitted by § 1026.37(o)(5)(ii). This form provides two variations of page one, four variations of page two, and four variations of page three, reflecting the variable content requirements in § 1026.37.</P>
+<img src="/graphics/er31de13.088.gif"></img>
+<img src="/graphics/er31de13.089.gif"></img>
+<img src="/graphics/er31de13.090.gif"></img>
+<img src="/graphics/er31de13.091.gif"></img>
+<img src="/graphics/er31de13.092.gif"></img>
+<img src="/graphics/er31de13.093.gif"></img>
+<img src="/graphics/er31de13.094.gif"></img>
+<img src="/graphics/er31de13.095.gif"></img>
+<img src="/graphics/er31de13.096.gif"></img>
+<img src="/graphics/er31de13.097.gif"></img>
+<HD1>H-28(B) Mortgage Loan Transaction Loan Estimate - Spanish Language Purchase Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the Loan Estimate illustrated by form H-24(C) for a 5 Year Interest Only, 5/3 Adjustable Rate loan, translated into the Spanish language as permitted by § 1026.37(o)(5)(ii).</P>
+<img src="/graphics/er31de13.098.gif"></img>
+<img src="/graphics/er31de13.099.gif"></img>
+<img src="/graphics/er31de13.100.gif"></img>
+<HD1>H-28(C) Mortgage Loan Transaction Loan Estimate - Spanish Language Refinance Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the Loan Estimate illustrated by form H-24(D) for a refinance transaction in which the consumer is estimated to receive funds from the transaction, translated into the Spanish language as permitted by § 1026.37(o)(5)(ii).</P>
+<img src="/graphics/er31de13.101.gif"></img>
+<img src="/graphics/er31de13.102.gif"></img>
+<img src="/graphics/er31de13.103.gif"></img>
+<HD1>H-28(D) Mortgage Loan Transaction Loan Estimate - Spanish Language Balloon Payment Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the information required by § 1026.37(a) through (c) for a transaction with a loan term of seven years that includes a final balloon payment illustrated by form H-24(E), translated into the Spanish language as permitted by § 1026.37(o)(5)(ii).</P>
+<img src="/graphics/er31de13.104.gif"></img>
+<HD1>H-28(E) Mortgage Loan Transaction Loan Estimate - Spanish Language Negative Amortization Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the information required by § 1026.37(a) and (b) for a transaction with negative amortization illustrated by form H-24(F), translated into the Spanish language as permitted by § 1026.37(o)(5)(ii).</P>
+<img src="/graphics/er31de13.105.gif"></img>
+<HD1>H-28(F) Mortgage Loan Transaction Closing Disclosure - Spanish Language Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model Closing Disclosure that illustrates the content requirements in § 1026.38, and is translated into the Spanish language as permitted by § 1026.38(t)(5)(viii). This form provides three variations of page one, one page two, one page three, four variations of page four, four variations of page five, and two variations of page six reflecting the variable content requirements in § 1026.38. This form does not reflect any other modifications permitted under § 1026.38(t).</P>
+<img src="/graphics/er31de13.106.gif"></img>
+<img src="/graphics/er31de13.107.gif"></img>
+<img src="/graphics/er31de13.108.gif"></img>
+<img src="/graphics/er31de13.109.gif"></img>
+<img src="/graphics/er31de13.110.gif"></img>
+<img src="/graphics/er31de13.111.gif"></img>
+<img src="/graphics/er31de13.112.gif"></img>
+<img src="/graphics/er31de13.113.gif"></img>
+<img src="/graphics/er31de13.114.gif"></img>
+<img src="/graphics/er31de13.115.gif"></img>
+<img src="/graphics/er31de13.116.gif"></img>
+<img src="/graphics/er31de13.117.gif"></img>
+<img src="/graphics/er31de13.118.gif"></img>
+<img src="/graphics/er31de13.119.gif"></img>
+<img src="/graphics/er31de13.120.gif"></img>
+<HD1>H-28(G) Mortgage Loan Transaction Closing Disclosure - Spanish Language Purchase Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the Closing Disclosure illustrated by form H-25(B) translated into the Spanish language as permitted by § 1026.38(t)(5)(viii).</P>
+<img src="/graphics/er31de13.121.gif"></img>
+<img src="/graphics/er31de13.122.gif"></img>
+<img src="/graphics/er31de13.123.gif"></img>
+<img src="/graphics/er31de13.124.gif"></img>
+<img src="/graphics/er31de13.125.gif"></img>
+<img src="/graphics/er31de13.126.gif"></img>
+<HD1>H-28(H) Mortgage Loan Transaction Closing Disclosure - Spanish Language Refinance Sample
+</HD1>
+<P><I>Description:</I> This is a sample of the Closing Disclosure illustrated by form H-25(E) translated into the Spanish language as permitted by § 1026.38(t)(5)(viii).</P>
+<img src="/graphics/er31de13.127.gif"></img>
+<img src="/graphics/er31de13.128.gif"></img>
+<img src="/graphics/er31de13.129.gif"></img>
+<img src="/graphics/er31de13.130.gif"></img>
+<img src="/graphics/er31de13.131.gif"></img>
+<img src="/graphics/er31de13.132.gif"></img>
+<HD1>H-28(I) Mortgage Loan Transaction Loan Estimate - Modification to Loan Estimate for Transaction Not Involving Seller - Spanish Language Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model Loan Estimate that illustrates form H-24(G), with the optional alternative disclosures permitted by § 1026.37(d)(2) and (h)(2) for transactions without a seller, translated into the Spanish language as permitted by § 1026.37(o)(5)(ii).</P>
+<img src="/graphics/er31de13.133.gif"></img>
+<img src="/graphics/er31de13.134.gif"></img>
+<img src="/graphics/er31de13.135.gif"></img>
+<img src="/graphics/er31de13.136.gif"></img>
+<img src="/graphics/er31de13.137.gif"></img>
+<img src="/graphics/er31de13.138.gif"></img>
+<img src="/graphics/er31de13.139.gif"></img>
+<img src="/graphics/er31de13.140.gif"></img>
+<img src="/graphics/er31de13.141.gif"></img>
+<HD1>H-28(J) Mortgage Loan Transaction Closing Disclosure - Modification to Closing Disclosure for Transaction Not Involving Seller - Spanish Language Model Form
+</HD1>
+<P><I>Description:</I> This is a blank model Closing Disclosure that illustrates form H-25(J), with the alternative disclosures under § 1026.38(d)(2), (e), and (t)(5)(vii) for transactions without a seller, translated into the Spanish language as permitted by § 1026.38(t)(5)(viii).</P>
+<img src="/graphics/er31de13.142.gif"></img>
+<img src="/graphics/er31de13.143.gif"></img>
+<img src="/graphics/er31de13.144.gif"></img>
+<img src="/graphics/er31de13.145.gif"></img>
+<img src="/graphics/er31de13.146.gif"></img>
+<img src="/graphics/er31de13.147.gif"></img>
+<img src="/graphics/er31de13.148.gif"></img>
+<img src="/graphics/er31de13.149.gif"></img>
+<img src="/graphics/er31de13.150.gif"></img>
+<img src="/graphics/er31de13.151.gif"></img>
+<img src="/graphics/er31de13.152.gif"></img>
+<img src="/graphics/er31de13.153.gif"></img>
+<img src="/graphics/er31de13.154.gif"></img>
+<img src="/graphics/er31de13.155.gif"></img>
+<HD1>H-29 Escrow Cancellation Notice Model Form (§ 1026.20(e))
+</HD1>
+<P><I>Description:</I> This is a blank model form of the disclosures required by § 1026.20(e).</P>
+<img src="/graphics/er31de13.156.gif"></img>
+<img src="/graphics/er14fe13.008.gif"></img>
+<img src="/graphics/er14fe13.009.gif"></img>
+<FP-1>H-30(C) Sample Form of Periodic Statement for a Payment-Option Loan
+</FP-1>
+<img src="/graphics/er19oc16.000.gif"></img>
+<FP-1>H-30(D) Sample Clause for Homeownership Counselor Contact Information
+</FP-1>
+<P><I>Housing Counselor Information:</I> If you would like counseling or assistance, you can contact the following:</P>
+<P>• U.S. Department of Housing and Urban Development (HUD): For a list of homeownership counselors or counseling organizations in your area, go to <I>http://www.hud.gov/offices/hsg/sfh/hcc/hcs.cfm</I> or call 800-569-4287.</P>
+<CITA TYPE="N">[76 FR 79772, Dec. 22, 2011, as amended at 78 FR 11008, Feb. 14, 2013; 78 FR 80130, Dec. 31, 2013; 80 FR 8776, Feb. 19, 2015; 81 FR 72390, Oct. 19, 2016]
+</CITA>
+</DIV9>

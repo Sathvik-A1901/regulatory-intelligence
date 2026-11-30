@@ -97,6 +97,8 @@ class Chunk(BaseModel):
         return self.valid_from <= as_of and (self.valid_to is None or as_of < self.valid_to)
 
 
-def make_chunk_id(title: int, citation: str, valid_from: date) -> str:
-    raw = f"{title}|{citation}|{valid_from.isoformat()}"
+def make_chunk_id(title: int, part: str, citation: str, valid_from: date) -> str:
+    # The part is needed: Supplement I citations ('Comment 8(a)-1') do not name it, and Regs Z, B and E
+    # number their comments alike.
+    raw = f"{title}|{part}|{citation}|{valid_from.isoformat()}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:20]

@@ -115,7 +115,7 @@ def chunk_versions(
                 closed.append(o.chunk)
                 del open_by_cite[cite]
                 if cite in current:
-                    o.chunk.superseded_by = make_chunk_id(v.title, cite, v.valid_from)
+                    o.chunk.superseded_by = make_chunk_id(v.title, v.part, cite, v.valid_from)
 
         # Open chunks for new or changed text; extend unchanged ones.
         for cite, (text, ctx, b) in current.items():
@@ -123,7 +123,7 @@ def chunk_versions(
                 open_by_cite[cite].seen_in.append(v.version_id)
                 continue
             chunk = Chunk(
-                chunk_id=make_chunk_id(v.title, cite, v.valid_from),
+                chunk_id=make_chunk_id(v.title, v.part, cite, v.valid_from),
                 title=v.title,
                 part=v.part,
                 section=v.identifier,

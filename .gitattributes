@@ -1,0 +1,3 @@
+# The committed eCFR sample is a byte-for-byte copy of the cache: the audit snapshot fingerprints
+# these bytes, so git must never convert their line endings.
+tests/corpus_sample/raw/** -text

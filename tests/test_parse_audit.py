@@ -107,3 +107,69 @@ def test_offline_client_reads_cache_and_never_fetches(tmp_path, monkeypatch):
     with pytest.raises(CacheMiss):
         c.get_text("https://x.test/b", None, ".json")
     c.close()
+
+
+# ---------------------------------------------------------------- chunk invariants
+
+def _c(cid, cite, vf, vt=None, sup=None, section="1026.1", kind="regulation", access="public"):
+    return {"chunk_id": cid, "section": section, "citation": cite, "valid_from": vf, "valid_to": vt,
+            "superseded_by": sup, "kind": kind, "access_class": access}
+
+
+def _inv(chunks, dates=("2017-01-03", "2020-01-01", "2022-01-01")):
+    from collections import Counter
+
+    from evals.parse_audit import Entitlements, chunk_invariants
+
+    ent = Entitlements(frozenset({"public", "internal"}), {"regulation": "public", "interpretation": "public"})
+    return chunk_invariants(chunks, Counter(c["chunk_id"] for c in chunks), {"1026.1": set(dates)}, ent)
+
+
+def test_clean_history_has_no_invariant_findings():
+    chunks = [_c("a1", "1026.1(a)", "2017-01-03", "2020-01-01", sup="a2"), _c("a2", "1026.1(a)", "2020-01-01"),
+              _c("b1", "1026.1(b)", "2017-01-03", "2022-01-01")]  # (b) removed: closed, no successor
+    assert all(not v for v in _inv(chunks).values())
+
+
+def test_overlap_and_backwards_interval_are_interval_errors():
+    f = _inv([_c("a1", "1026.1(a)", "2017-01-03"), _c("a2", "1026.1(a)", "2020-01-01"),
+              _c("b1", "1026.1(b)", "2020-01-01", "2017-01-03")])["interval_errors"]
+    assert [x["citation"] for x in f] == ["1026.1(a)", "1026.1(b)"]
+
+
+def test_supersession_must_name_the_same_citation_starting_on_valid_to():
+    f = _inv([_c("a1", "1026.1(a)", "2017-01-03", "2020-01-01", sup="zz"),            # names no chunk
+              _c("b1", "1026.1(b)", "2017-01-03", "2020-01-01", sup="c2"),            # wrong citation
+              _c("c2", "1026.1(c)", "2020-01-01"),
+              _c("d1", "1026.1(d)", "2017-01-03", "2020-01-01"), _c("d2", "1026.1(d)", "2020-01-01")])
+    assert [x["citation"] for x in f["supersession_errors"]] == ["1026.1(a)", "1026.1(b)", "1026.1(d)"]
+    assert "not linked" in f["supersession_errors"][2]["detail"]
+
+
+def test_dates_off_the_version_index_and_bad_access_classes():
+    f = _inv([_c("a1", "1026.1(a)", "2018-05-05"),
+              _c("b1", "1026.1(b)", "2017-01-03", access="secret"),
+              _c("c1", "1026.1(c)", "2017-01-03", access="internal")])
+    assert [x["citation"] for x in f["version_date_errors"]] == ["1026.1(a)"]
+    assert [x["detail"] for x in f["access_class_errors"]] == ["unknown class secret",
+                                                               "internal is not the default for regulation"]
+
+
+def test_duplicate_chunk_ids_are_flagged():
+    f = _inv([_c("x", "1026.1(a)", "2017-01-03"), _c("x", "1026.1(b)", "2017-01-03")])
+    assert len(f["duplicate_chunk_ids"]) == 2
+
+
+def test_same_comment_in_two_parts_gets_two_chunk_ids():
+    """Regression: chunk_id once omitted the part, and 365 Supplement I chunks shared 171 ids."""
+    from ingest.chunk import chunk_versions
+    from ingest.metadata import DocKind, SectionVersion
+
+    def supp(part):
+        return SectionVersion(
+            title=12, part=part, identifier=f"Supplement I to Part {part}", heading="Supplement I",
+            kind=DocKind.INTERPRETATION, valid_from=date(2017, 1, 3),
+            blocks=[Block(path=["8(a)", "1"], citation="Comment 8(a)-1", text=f"text of part {part}")])
+
+    ids = [c.chunk_id for p in ("1026", "1005") for c in chunk_versions([supp(p)])]
+    assert len(set(ids)) == 2

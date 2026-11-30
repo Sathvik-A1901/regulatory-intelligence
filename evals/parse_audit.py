@@ -24,6 +24,14 @@ Checks across versions (from data/processed/chunks.jsonl):
                           (a real renumbering, or a parser that cannot make up its mind)
   flip_backs           A -> B and later B -> A with the same text: always a parser problem
   doubled_text         one chunk storing the same paragraph twice
+Chunk invariants (from chunks.jsonl, against the version index and config/entitlements.yaml):
+  duplicate_chunk_ids  two chunks with one chunk_id (anywhere in the corpus)
+  interval_errors      valid_to not after valid_from; two chunks of one citation in force at once
+  supersession_errors  superseded_by naming no chunk, or one that is not the same citation starting on
+                       valid_to; a same-citation successor starting on valid_to that is not linked
+  version_date_errors  valid_from / valid_to that is not a version date of the unit in the eCFR index
+  access_class_errors  access_class that is not a class in config/entitlements.yaml, or not the
+                       default for the chunk's kind
 
 Findings that are errors in the eCFR source text, checked by hand, are listed in
 evals/parse_audit_known.yaml with a reason; the report marks them known instead of new.
@@ -53,7 +61,8 @@ from ingest.sources.http import CacheMiss
 ROOT = Path(__file__).resolve().parent.parent
 GATED = ("not_cached", "parse_errors", "missing_paragraphs", "duplicate_citations",
          "supplement_duplicates_latest", "sibling_gaps", "empty_blocks", "units_without_text",
-         "flip_backs", "doubled_text")
+         "flip_backs", "doubled_text", "duplicate_chunk_ids", "interval_errors", "supersession_errors",
+         "version_date_errors", "access_class_errors")
 
 
 # ---------------------------------------------------------------- per unit-version checks
@@ -183,6 +192,61 @@ def chunk_stats(chunks: list[dict]) -> dict:
     }
 
 
+@dataclass(frozen=True)
+class Entitlements:
+    classes: frozenset[str]
+    defaults: dict[str, str]
+
+    @classmethod
+    def load(cls, path: Path) -> Entitlements:
+        cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+        return cls(frozenset(c for cs in cfg["roles"].values() for c in cs), dict(cfg["defaults"]))
+
+
+def chunk_invariants(chunks: list[dict], id_counts: Counter, version_dates: dict[str, set[str]],
+                     ent: Entitlements) -> dict[str, list[dict]]:
+    """Structural invariants of one part's chunks. `id_counts` counts chunk_ids over the whole corpus."""
+    out: dict[str, list[dict]] = {k: [] for k in ("duplicate_chunk_ids", "interval_errors",
+                                                  "supersession_errors", "version_date_errors",
+                                                  "access_class_errors")}
+    by_id = {c["chunk_id"]: c for c in chunks}
+
+    def add(check, c, detail):
+        out[check].append({"unit": c["section"], "citation": c["citation"], "detail": detail})
+
+    by_cite: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for c in chunks:
+        by_cite[(c["section"], c["citation"])].append(c)
+        if id_counts[c["chunk_id"]] > 1:
+            add("duplicate_chunk_ids", c, f"{c['chunk_id']} used by {id_counts[c['chunk_id']]} chunks")
+        if c["valid_to"] and not c["valid_from"] < c["valid_to"]:
+            add("interval_errors", c, f"valid_to {c['valid_to']} not after valid_from {c['valid_from']}")
+        dates = version_dates.get(c["section"], set())
+        for field_ in ("valid_from", "valid_to"):
+            if c[field_] and c[field_] not in dates:
+                add("version_date_errors", c, f"{field_} {c[field_]} is not a version date of {c['section']}")
+        if c["access_class"] not in ent.classes:
+            add("access_class_errors", c, f"unknown class {c['access_class']}")
+        elif c["access_class"] != ent.defaults.get(c["kind"]):
+            add("access_class_errors", c, f"{c['access_class']} is not the default for {c['kind']}")
+        if (s := c["superseded_by"]) is not None:
+            t = by_id.get(s)
+            if t is None:
+                add("supersession_errors", c, f"superseded_by {s} names no chunk")
+            elif (t["section"], t["citation"], t["valid_from"]) != (c["section"], c["citation"], c["valid_to"]):
+                add("supersession_errors", c, f"superseded_by {s} is {t['citation']} from {t['valid_from']}")
+    for cs in by_cite.values():
+        cs.sort(key=lambda c: c["valid_from"])
+        for a, b in zip(cs, cs[1:], strict=False):
+            if a["valid_to"] is None or a["valid_to"] > b["valid_from"]:
+                add("interval_errors", b, f"overlaps the chunk from {a['valid_from']}")
+            elif a["valid_to"] == b["valid_from"] and a["superseded_by"] != b["chunk_id"]:
+                add("supersession_errors", a, f"successor from {b['valid_from']} is not linked")
+    for check in out:
+        out[check].sort(key=lambda f: (f["unit"], f["citation"], f["detail"]))
+    return out
+
+
 # ---------------------------------------------------------------- known source errors
 
 @dataclass
@@ -217,7 +281,8 @@ def code_fingerprint() -> str:
 
 
 def audit_part(title: int, part: str, name: str, since: date, client: ECFRClient,
-               chunks: list[dict], known: Known, read_log: list[Path]) -> dict:
+               chunks: list[dict], known: Known, read_log: list[Path], ent: Entitlements,
+               id_counts: Counter) -> dict:
     rows = client.versions(title, part, refresh=False)
     read_log.append(client.http._cache_path(
         f"https://www.ecfr.gov/api/versioner/v1/versions/title-{title}.json", {"part": part}, ".json"))
@@ -278,6 +343,10 @@ def audit_part(title: int, part: str, name: str, since: date, client: ECFRClient
     vf = version_findings(part_chunks)
     findings["flip_backs"] = [{"unit": s, "citation": f"{a} <-> {b}"} for s, a, b in vf["flip_backs"]]
     findings["doubled_text"] = [{"unit": "", "citation": cid} for cid in doubled_text(part_chunks)]
+    version_dates: dict[str, set[str]] = defaultdict(set)
+    for r in rows:  # every dated row, removals included: a chunk may close on a removal date
+        version_dates[r.identifier].add(max(r.date, since).isoformat())
+    findings.update(chunk_invariants(part_chunks, id_counts, version_dates, ent))
 
     # Mark each gated finding known (with the reason) or new.
     new = 0
@@ -306,16 +375,20 @@ def audit_part(title: int, part: str, name: str, since: date, client: ECFRClient
     }
 
 
-def run(config: Path, data: Path, parts: list[str] | None, known_path: Path) -> dict:
+def run(config: Path, data: Path, parts: list[str] | None, known_path: Path,
+        entitlements: Path = ROOT / "config" / "entitlements.yaml") -> dict:
     cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
     since = date.fromisoformat(str(cfg["since"]))
     chunks_path = data / "processed" / "chunks.jsonl"
     chunks = [json.loads(line) for line in chunks_path.open(encoding="utf-8")]
     client = ECFRClient(data / "raw", offline=True)
     known = Known.load(known_path)
+    ent = Entitlements.load(entitlements)
+    id_counts = Counter(c["chunk_id"] for c in chunks)
     read_log: list[Path] = []
     try:
-        results = [audit_part(int(p["title"]), str(p["part"]), p["name"], since, client, chunks, known, read_log)
+        results = [audit_part(int(p["title"]), str(p["part"]), p["name"], since, client, chunks, known,
+                              read_log, ent, id_counts)
                    for p in cfg["parts"] if not parts or str(p["part"]) in parts]
     finally:
         client.close()
@@ -351,6 +424,11 @@ CHECK_LABELS = {
     "units_without_text": "Units with no text that are not [Reserved]",
     "flip_backs": "Citation flip-backs across versions",
     "doubled_text": "Chunks storing doubled text",
+    "duplicate_chunk_ids": "Chunks sharing a chunk_id with another chunk",
+    "interval_errors": "Chunks with a bad or overlapping validity interval",
+    "supersession_errors": "Chunks with a wrong or missing superseded_by link",
+    "version_date_errors": "Chunks dated off the unit's eCFR version dates",
+    "access_class_errors": "Chunks with an unknown or non-default access class",
 }
 
 
@@ -417,12 +495,12 @@ def render_markdown(report: dict) -> str:
         "",
     ]
 
-    # One row per cause: new findings each get their own row, known ones are grouped by reason.
+    # One row per cause: known findings grouped by reason, new ones by part, check and unit.
     rows: dict[tuple, dict] = {}
     for p in parts:
         for check in GATED:
             for f in p["findings"][check]:
-                key = (p["part"], check, f.get("unit", ""), f["known"] or f"NEW {f.get('citation', '')} {f}")
+                key = (p["part"], check, f.get("unit", ""), f["known"] or "NEW ")
                 g = rows.setdefault(key, {"citations": [], "dates": set()})
                 if f.get("citation") and f["citation"] not in g["citations"]:
                     g["citations"].append(f["citation"])

@@ -1,0 +1,431 @@
+[
+ {
+  "file": "ecfr/85/85a726516f79545f1048668c.json",
+  "part": "1026",
+  "what": "version index (filtered)"
+ },
+ {
+  "file": "ecfr/12/128c82f30e56763b1a7106f9.xml",
+  "part": "1026",
+  "unit": "1026.3",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/7d/7d423bfba1afa2f0b42f8a07.xml",
+  "part": "1026",
+  "unit": "1026.3",
+  "date": "2017-08-11"
+ },
+ {
+  "file": "ecfr/65/656dfedf12e9b39d76410854.xml",
+  "part": "1026",
+  "unit": "1026.3",
+  "date": "2017-10-10"
+ },
+ {
+  "file": "ecfr/f4/f490264651e71e62916f1579.xml",
+  "part": "1026",
+  "unit": "1026.3",
+  "date": "2024-08-07"
+ },
+ {
+  "file": "ecfr/1c/1c4cfcd04044d18e4c6bc2f5.xml",
+  "part": "1026",
+  "unit": "1026.3",
+  "date": "2025-10-01"
+ },
+ {
+  "file": "ecfr/93/9301a02c17415c1748bbacf9.xml",
+  "part": "1026",
+  "unit": "1026.19",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/0b/0ba43f8356ca489b00b9231d.xml",
+  "part": "1026",
+  "unit": "1026.19",
+  "date": "2017-08-11"
+ },
+ {
+  "file": "ecfr/af/af28b60d9abe45be54e7e393.xml",
+  "part": "1026",
+  "unit": "1026.19",
+  "date": "2017-10-10"
+ },
+ {
+  "file": "ecfr/4e/4e5a2cfae044bd1c6fad19ee.xml",
+  "part": "1026",
+  "unit": "1026.19",
+  "date": "2018-05-02"
+ },
+ {
+  "file": "ecfr/26/26ece9504c1843279688fd12.xml",
+  "part": "1026",
+  "unit": "1026.19",
+  "date": "2018-06-01"
+ },
+ {
+  "file": "ecfr/66/660544f8ea03b4adfca47417.xml",
+  "part": "1026",
+  "unit": "1026.42",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/e2/e27aa451501a09315d45c068.xml",
+  "part": "1026",
+  "unit": "1026.42",
+  "date": "2024-08-07"
+ },
+ {
+  "file": "ecfr/61/61282aeed077ced19b7e9246.xml",
+  "part": "1026",
+  "unit": "1026.42",
+  "date": "2025-10-01"
+ },
+ {
+  "file": "ecfr/a2/a288bd6401ac203d1a35c717.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/91/91ace33961e6dca88af4ccdc.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2020-10-26"
+ },
+ {
+  "file": "ecfr/bd/bd282a0fec1d342527f7e46d.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2020-12-28"
+ },
+ {
+  "file": "ecfr/ae/ae2aee47cd58a2614f669e28.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2020-12-29"
+ },
+ {
+  "file": "ecfr/74/74b4a28c684ed6faa17b8383.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2021-02-05"
+ },
+ {
+  "file": "ecfr/e1/e1fba9541d51a09de99f8e5b.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2021-03-01"
+ },
+ {
+  "file": "ecfr/da/da5227c25ada24dfde7e6435.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2021-11-02"
+ },
+ {
+  "file": "ecfr/f6/f63eee5c6ae83a0e4664d768.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2022-01-01"
+ },
+ {
+  "file": "ecfr/7c/7cea8c49630719ed563b16d0.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2025-01-10"
+ },
+ {
+  "file": "ecfr/04/04e3b68197a3250dd1a26756.xml",
+  "part": "1026",
+  "unit": "1026.43",
+  "date": "2026-03-01"
+ },
+ {
+  "file": "ecfr/b4/b421499ab40d041706d7d944.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/53/53768b97ac19d4c4e85798b5.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2017-07-05"
+ },
+ {
+  "file": "ecfr/65/65140e2bd1e62a3e1b514fd9.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2017-10-19"
+ },
+ {
+  "file": "ecfr/c2/c25a28a1f5590cf3fa58a4c3.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2018-01-12"
+ },
+ {
+  "file": "ecfr/1a/1a65897c9bceea9b2bfc3ff8.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2018-04-19"
+ },
+ {
+  "file": "ecfr/24/24384e72254178bf34bb8fd0.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2018-05-02"
+ },
+ {
+  "file": "ecfr/16/161212588d94fdbfe030a7bc.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2021-03-01"
+ },
+ {
+  "file": "ecfr/81/815d479d9381393e74809873.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2021-12-08"
+ },
+ {
+  "file": "ecfr/eb/ebf6d38beadf9f2c49f6b210.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2022-04-01"
+ },
+ {
+  "file": "ecfr/4b/4b15b6ce5899ff158782529f.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2023-10-01"
+ },
+ {
+  "file": "ecfr/c9/c9a407e00937fc19f23fb368.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2025-01-10"
+ },
+ {
+  "file": "ecfr/64/645444cf412b4b8b25f48d1d.xml",
+  "part": "1026",
+  "unit": "Appendix H to Part 1026",
+  "date": "2026-03-01"
+ },
+ {
+  "file": "ecfr/82/828dd4246a4a97917808f190.xml",
+  "part": "1026",
+  "unit": "Appendix J to Part 1026",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/73/73cd041357877e20bcb80e88.json",
+  "part": "1002",
+  "what": "version index (filtered)"
+ },
+ {
+  "file": "ecfr/37/371bc1f9c30fe3a8c9a50a57.xml",
+  "part": "1002",
+  "unit": "1002.9",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/20/20a43f36f58c8ac5088e7e96.xml",
+  "part": "1002",
+  "unit": "1002.9",
+  "date": "2023-03-20"
+ },
+ {
+  "file": "ecfr/5b/5b8fef59aec5df347ffd33f1.xml",
+  "part": "1002",
+  "unit": "1002.9",
+  "date": "2023-04-19"
+ },
+ {
+  "file": "ecfr/bd/bdbfc6ccc060510fda37353f.xml",
+  "part": "1002",
+  "unit": "1002.9",
+  "date": "2023-05-31"
+ },
+ {
+  "file": "ecfr/41/414668f9607a2120ad6e4d68.xml",
+  "part": "1002",
+  "unit": "1002.9",
+  "date": "2023-08-29"
+ },
+ {
+  "file": "ecfr/f9/f96771f851d94094b8802433.xml",
+  "part": "1002",
+  "unit": "1002.102",
+  "date": "2023-08-29"
+ },
+ {
+  "file": "ecfr/2f/2ff6c46b229ba8b1fe7813c0.xml",
+  "part": "1002",
+  "unit": "1002.102",
+  "date": "2026-05-01"
+ },
+ {
+  "file": "ecfr/b3/b39b55075b35abefb63ea386.xml",
+  "part": "1002",
+  "unit": "1002.102",
+  "date": "2026-06-30"
+ },
+ {
+  "file": "ecfr/fc/fccb656dc952f5530abe18b8.xml",
+  "part": "1002",
+  "unit": "1002.105",
+  "date": "2023-08-29"
+ },
+ {
+  "file": "ecfr/55/557d231eb3db462316fae69e.xml",
+  "part": "1002",
+  "unit": "1002.105",
+  "date": "2026-05-01"
+ },
+ {
+  "file": "ecfr/e0/e0d2b31c72f15a87844a5609.xml",
+  "part": "1002",
+  "unit": "1002.105",
+  "date": "2026-06-30"
+ },
+ {
+  "file": "ecfr/55/5501a3830aae064814c0a76a.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2023-08-29"
+ },
+ {
+  "file": "ecfr/09/098575f3a225adb87d37e568.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2024-09-19"
+ },
+ {
+  "file": "ecfr/b3/b3893880cff3a1d281d9c91b.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2025-06-18"
+ },
+ {
+  "file": "ecfr/8d/8d938660cee51cb6287723e9.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2025-07-18"
+ },
+ {
+  "file": "ecfr/cd/cd0f850389f33eb69b5c8b9f.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2025-10-02"
+ },
+ {
+  "file": "ecfr/d6/d6784addef20ea71ca1542e6.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2025-12-01"
+ },
+ {
+  "file": "ecfr/ea/eae69f75a475053f53ea1f6d.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2026-05-01"
+ },
+ {
+  "file": "ecfr/b7/b7d4515d91f6d8b583bec6e1.xml",
+  "part": "1002",
+  "unit": "1002.114",
+  "date": "2026-06-30"
+ },
+ {
+  "file": "ecfr/87/87a15184f09a7dcf2b6c3038.xml",
+  "part": "1002",
+  "unit": "Supplement I to Part 1002",
+  "date": "2026-06-30"
+ },
+ {
+  "file": "ecfr/f1/f1acb29a82b3c29474fc64f5.xml",
+  "part": "1002",
+  "unit": "Supplement I to Part 1002",
+  "date": "2026-07-21"
+ },
+ {
+  "file": "ecfr/0d/0d75db83ce0237d6ca36f908.json",
+  "part": "1005",
+  "what": "version index (filtered)"
+ },
+ {
+  "file": "ecfr/d0/d0c21d5fe80540ca8aa47417.xml",
+  "part": "1005",
+  "unit": "1005.6",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/de/de55e9125521793a9bd05213.xml",
+  "part": "1005",
+  "unit": "1005.11",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/4e/4eb4ab84ea4f00ab1c58af14.xml",
+  "part": "1005",
+  "unit": "1005.11",
+  "date": "2017-04-25"
+ },
+ {
+  "file": "ecfr/bb/bbe8403fc1c510a74a9879c4.xml",
+  "part": "1005",
+  "unit": "1005.11",
+  "date": "2018-02-13"
+ },
+ {
+  "file": "ecfr/c6/c69ff76278b00c5d61d2ba56.xml",
+  "part": "1005",
+  "unit": "1005.11",
+  "date": "2019-04-01"
+ },
+ {
+  "file": "ecfr/e9/e998f72370824d91578e2a71.xml",
+  "part": "1005",
+  "unit": "1005.18",
+  "date": "2017-01-03"
+ },
+ {
+  "file": "ecfr/b6/b67cb97e927912d99fadbed4.xml",
+  "part": "1005",
+  "unit": "1005.18",
+  "date": "2017-04-25"
+ },
+ {
+  "file": "ecfr/50/5064faefe2aca4febcd52f37.xml",
+  "part": "1005",
+  "unit": "1005.18",
+  "date": "2018-02-13"
+ },
+ {
+  "file": "ecfr/57/5718391ed8241b77678b2ded.xml",
+  "part": "1005",
+  "unit": "1005.18",
+  "date": "2019-04-01"
+ },
+ {
+  "file": "ecfr/21/215585234a179bf3b1225e42.xml",
+  "part": "1005",
+  "unit": "1005.18",
+  "date": "2019-11-14"
+ },
+ {
+  "file": "ecfr/6c/6c51afdd7179eb2be8855481.xml",
+  "part": "1005",
+  "unit": "Supplement I to Part 1005",
+  "date": "2019-04-01"
+ },
+ {
+  "file": "ecfr/36/36e7d65cb29dfded7f63de9f.xml",
+  "part": "1005",
+  "unit": "Supplement I to Part 1005",
+  "date": "2025-10-01"
+ }
+]
