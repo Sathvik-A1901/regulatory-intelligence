@@ -248,9 +248,19 @@ LLM for later phases: Anthropic API (not used yet).
   regz-rescission-period, regb-1071-after, regz-cd-timing (bge finds it at 5). Unchanged by part-aware matching.
 - Batch 1: 33 drafts (14 dev, 19 test, 3 abstentions) appended to golden.yaml: 1071 compliance-date triple,
   1071 threshold pair (100 -> 1,000), TILA exemption threshold pair (Comment 3(b)-3.xv/.xvi), late-fee pair
-  (1026.52(b)(1)(ii), flagged: the $8 rule was stayed and vacated), commentary items (Reg Z/B/E), 15
-  regulation-text items, consumer-phrased versions of the misses (test), out-of-corpus Reg C, Reg X, NCUA.
-  Flags in proposals.yaml. check_golden: 49 OK.
+  (1026.52(b)(1)(ii)), commentary items (Reg Z/B/E), 15 regulation-text items, consumer-phrased versions of
+  the misses (test), out-of-corpus Reg C, Reg X, NCUA.
+- Batch 1 verified (2026-11-29), all 33, by an automated check, not by hand (verified_by
+  claude-ecfr-api-check): each unit fetched fresh from the eCFR versioner API (full/{as_of}; the endpoint
+  requires Accept-Encoding gzip), cached text of every expected citation found verbatim, every number /
+  date / amount in the answer points present; abstention parts confirmed on eCFR (1003 Reg C, 1024.17 Reg X,
+  701.21 NCUA). Reviewer decisions: regz-rescission-plain adds 1026.23(f)(2) (same-creditor refinance
+  exemption); regz-late-fee-2024-06 tests the eCFR $8 text plus a caveat that the rule is stayed (CFPB rule
+  page; FR 2024-05011; a vacatur was not confirmed, so not claimed); regz-cd-hand-delivery-example adds that
+  Saturday counts as a business day (Comment 19(f)(1)(ii)-1). proposals.yaml is down to its header.
+  check_golden: 48 OK, 1 review (the late-fee caveat is not eCFR text: expected).
+- Open: verified seed regz-rescission-period does not mention 1026.23(f)(1) (residential mortgage
+  transaction, i.e. a purchase loan, has no right to rescind); left as is to preserve the seeds.
 - Diagnostic on drafts (not results), hybrid+expand+rerank MiniLM: dev recall 0.769 / MRR 0.296, test 0.765 /
   0.504. Misses show the next problems: year-indexed commentary (.xv/.xvi never retrieved), consumer phrasing
   of the misses (rescission retrieves the H-9 model form), cross-regulation drift (a Reg E fee question gets
@@ -274,8 +284,8 @@ LLM for later phases: Anthropic API (not used yet).
 
 ## Next steps
 1. Week 3, remaining:
-   a. Golden set: verify batch 1 (33 drafts) with the worksheet; keep expanding toward ~200 (~30 as-of
-      pairs, ~20 abstentions).
+   a. Golden set: 49/49 verified; keep expanding toward ~200 (~30 as-of pairs, ~20 abstentions); decide
+      on the regz-rescission-period 1026.23(f)(1) gap.
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
 2. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.

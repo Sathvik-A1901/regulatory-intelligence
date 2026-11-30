@@ -1,12 +1,13 @@
 # Golden set: question, as-of date, asker's role, the citations a correct answer
 # must rest on, and whether the system should refuse.
 #
-# STATUS: 16 of 49 items are verified (the 16 seeds:
+# STATUS: 49 of 49 items are verified (the 16 seeds, checked by hand:
 # regz-le-timing, regz-cd-timing, regz-rescission-period,
 # regz-atr-factors, regz-general-qm-2019, regz-general-qm-2023, regz-hpml-escrow,
 # regz-finance-charge-insurance, rege-unauthorized-liability, rege-error-investigation,
 # regb-adverse-action-timing, regb-statement-of-reasons, regb-1071-before, oos-deposit-insurance,
-# oos-reg-bi, regb-1071-after; 2026-11-29). Expansion batch 1 (33 items, end of file) is DRAFT.
+# oos-reg-bi, regb-1071-after; 2026-11-29). Expansion batch 1 (33 items, end of file): 33 verified by an automated eCFR API check
+# (verified_by: claude-ecfr-api-check), with the reviewer deciding the open flags.
 # New items start as `draft`. Before an item counts
 # toward a published number, open the cited text in the eCFR on the as-of date, confirm the citation, change status
 # to `verified`, and add verified_by / verified_on / verified_source. Use
@@ -343,7 +344,8 @@
     corpus" to name 17 CFR 240.15l-1, so the mechanical check can confirm the source is out of scope.
 
 # ---------------------------------------------------------------------------------------------
-# Expansion batch 1 (drafted 2026-11-29 from the cached eCFR text; DRAFT, not verified).
+# Expansion batch 1 (drafted 2026-11-29 from the cached eCFR text). All 33 verified by an automated check
+# against the eCFR versioner API (see each item's notes); open flags decided by the reviewer.
 # split: dev items may be used to tune retrieval; test items are held out and only scored.
 # Items above this line have no split field and count as dev (Week 3 was tuned on them).
 # `part` is set wherever an expected citation is official commentary ('Comment ...').
@@ -355,7 +357,15 @@
   split: test
   expected_citations: ["1002.114(b)(1)"]
   answer_points: ["beginning October 1, 2024"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.114#p-1002.114(b)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1002.114(b)(1) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regb-1071-tier1-date-2025a
   question: When must a covered financial institution that originated at least 2,500 covered credit transactions for small businesses in each of 2022 and 2023 start complying with the small business lending rule?
@@ -363,7 +373,15 @@
   split: test
   expected_citations: ["1002.114(b)(1)"]
   answer_points: ["beginning July 18, 2025"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2025-01-01/title-12/section-1002.114#p-1002.114(b)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2025-01-01), not by 
+    hand: the cached text of 1002.114(b)(1) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regb-1071-tier1-date-2025b
   question: When must a covered financial institution that originated at least 2,500 covered credit transactions for small businesses in each of 2022 and 2023 start complying with the small business lending rule?
@@ -371,7 +389,15 @@
   split: test
   expected_citations: ["1002.114(b)(1)"]
   answer_points: ["beginning July 1, 2026"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2025-09-01/title-12/section-1002.114#p-1002.114(b)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2025-09-01), not by 
+    hand: the cached text of 1002.114(b)(1) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 # As-of pair: the coverage threshold rose from 100 to 1,000 on 2026-06-30.
 - id: regb-1071-threshold-2024
@@ -380,7 +406,15 @@
   split: dev
   expected_citations: ["1002.105(b)"]
   answer_points: ["at least 100 covered credit transactions for small businesses in each of the two preceding calendar years"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.105#p-1002.105(b)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1002.105(b) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regb-1071-threshold-2026
   question: How many covered credit transactions for small businesses must a financial institution originate to be a covered financial institution under the small business lending rule?
@@ -388,7 +422,15 @@
   split: dev
   expected_citations: ["1002.105(b)"]
   answer_points: ["at least 1,000 covered credit transactions for small businesses in each of the two preceding calendar years", "Farm Credit System lenders are excluded"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2026-09-01/title-12/section-1002.105#p-1002.105(b)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2026-09-01), not by 
+    hand: the cached text of 1002.105(b) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 # As-of pair in the official commentary: the TILA exemption threshold is indexed every year.
 - id: regz-tila-threshold-2024
@@ -398,7 +440,15 @@
   split: test
   expected_citations: ["1026.3(b)(1)(i)", "Comment 3(b)-3.xv"]
   answer_points: ["credit above the threshold amount is exempt unless secured by real property or a principal dwelling, or a private education loan", "from January 1, 2024, through December 31, 2024, the threshold amount is $69,500"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.3#p-1026.3(b)(1)(i)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.3(b)(1)(i) (3 of 3 paragraphs), Comment 3(b)-3.xv (1 of 1 paragraphs) 
+    appears verbatim in the eCFR as of that date, and every number, date and dollar amount in the answer 
+    points appears in the cited text. Answer points reviewed against that text.
 
 - id: regz-tila-threshold-2025
   question: Above what loan amount is consumer credit that is not secured by real property or a principal dwelling exempt from Truth in Lending?
@@ -407,7 +457,15 @@
   split: test
   expected_citations: ["1026.3(b)(1)(i)", "Comment 3(b)-3.xvi"]
   answer_points: ["credit above the threshold amount is exempt unless secured by real property or a principal dwelling, or a private education loan", "from January 1, 2025, through December 31, 2025, the threshold amount is $71,900"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2025-06-01/title-12/section-1026.3#p-1026.3(b)(1)(i)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2025-06-01), not by 
+    hand: the cached text of 1026.3(b)(1)(i) (3 of 3 paragraphs), Comment 3(b)-3.xvi (1 of 1 paragraphs) 
+    appears verbatim in the eCFR as of that date, and every number, date and dollar amount in the answer 
+    points appears in the cited text. Answer points reviewed against that text.
 
 # As-of pair: the credit card late-fee safe harbor changed on 2024-05-14 (see the proposal flag).
 - id: regz-late-fee-2024-01
@@ -416,15 +474,35 @@
   split: dev
   expected_citations: ["1026.52(b)(1)(ii)(A)", "1026.52(b)(1)(ii)(B)"]
   answer_points: ["$30", "$41 if the card issuer previously imposed a fee for a violation of the same type during the same billing cycle or one of the next six billing cycles"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-01-01/title-12/section-1026.52#p-1026.52(b)(1)(ii)(A)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-01-01), not by 
+    hand: the cached text of 1026.52(b)(1)(ii)(A) (1 of 1 paragraphs), 1026.52(b)(1)(ii)(B) (1 of 1 
+    paragraphs) appears verbatim in the eCFR as of that date, and every number, date and dollar amount 
+    in the answer points appears in the cited text. Answer points reviewed against that text.
 
 - id: regz-late-fee-2024-06
   question: What is the most a credit card issuer may charge as a late fee under the safe harbor?
   as_of: 2024-06-01
   split: dev
   expected_citations: ["1026.52(b)(1)(ii)"]
-  answer_points: ["a late payment fee may not exceed $8", "except that a smaller card issuer may impose the amounts in (b)(1)(ii)(A) or (B): $32, or $43 for a repeat violation"]
-  status: draft
+  answer_points: ["a late payment fee may not exceed $8", "except that a smaller card issuer may impose the amounts in (b)(1)(ii)(A) or (B): $32, or $43 for a repeat violation", "caveat: the CFPB states that the Credit Card Penalty Fees Final Rule (published March 15, 2024) is stayed as a result of ongoing litigation, so the $8 limit printed in the eCFR is not in effect"]
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.52#p-1026.52(b)(1)(ii)
+  notes: >-
+    Verified 2026-11-29 by an automated check, not by hand. eCFR text: the cached text of 1026.52(b)(1)(ii)
+    (6 paragraphs) appears verbatim in the eCFR versioner API as of 2024-06-01 ($8 late fee; $32 / $43 for
+    smaller card issuers under (E)). Caveat, added on the reviewer's decision (test the eCFR text, add a
+    caveat): the rule is Federal Register document 2024-05011 (published 2024-03-15, effective 2024-05-14),
+    and the CFPB's rule page (https://www.consumerfinance.gov/rules-policy/final-rules/credit-card-penalty-fees-final-rule/,
+    read 2026-11-29) states that it is stayed as a result of ongoing litigation. The caveat is not in the
+    eCFR text, so check_golden's word-coverage screen marks that point for review; that is expected. A later
+    vacatur was not confirmed from an authoritative source here and is not part of the expected answer.
 
 # Official commentary.
 - id: regz-cd-hand-delivery-example
@@ -433,8 +511,18 @@
   part: "1026"
   split: test
   expected_citations: ["1026.19(f)(1)(ii)(A)", "Comment 19(f)(1)(ii)-1"]
-  answer_points: ["the consumer must receive the disclosures no later than three business days before consummation", "for a Thursday consummation, hand delivery on Monday satisfies the requirement, assuming each weekday is a business day"]
-  status: draft
+  answer_points: ["the consumer must receive the disclosures no later than three business days before consummation", "for a Thursday consummation, hand delivery on Monday satisfies the requirement, assuming each weekday is a business day", "for this purpose a business day means all calendar days except Sundays and legal public holidays, so Saturday counts"]
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/part-1026/appendix-Supplement%20I%20to%20Part%201026
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by hand:
+    the cached text of 1026.19(f)(1)(ii)(A) and Comment 19(f)(1)(ii)-1 appears verbatim in the eCFR as of
+    that date. The third answer point was added on the reviewer's decision (2026-11-29): Comment
+    19(f)(1)(ii)-1 defines a business day for 1026.19(f)(1)(ii) as all calendar days except Sundays and
+    legal public holidays (see 1026.2(a)(6), comment 2(a)(6)-2), so Saturday counts. The exceptions in
+    (f)(1)(ii)(B) and (f)(2) are covered by the verified regz-cd-timing item.
 
 - id: regb-number-of-reasons
   question: How many reasons should a creditor list in an adverse action notice?
@@ -443,7 +531,15 @@
   split: dev
   expected_citations: ["Comment 9(b)(2)-1"]
   answer_points: ["the principal reasons for the adverse action", "no specific number is mandated, but more than four reasons is not likely to be helpful to the applicant"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/part-1002/appendix-Supplement%20I%20to%20Part%201002
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of Comment 9(b)(2)-1 (1 of 1 paragraphs) appears verbatim in the eCFR as of 
+    that date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: rege-oral-notice-investigation
   question: Can a bank wait for my written confirmation before it starts investigating an error I reported by phone?
@@ -452,7 +548,15 @@
   split: test
   expected_citations: ["Comment 11(c)-2"]
   answer_points: ["no: the institution must begin its investigation promptly upon receipt of an oral notice and may not delay until it receives written confirmation"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/part-1005/appendix-Supplement%20I%20to%20Part%201005
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of Comment 11(c)-2 (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: rege-error-resolution-fees
   question: Can a bank charge me for investigating an electronic fund transfer error I reported?
@@ -461,7 +565,15 @@
   split: dev
   expected_citations: ["Comment 11(c)-3"]
   answer_points: ["if an error occurred, the institution may not impose a charge related to any aspect of the error-resolution process, including documentation or investigation"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/part-1005/appendix-Supplement%20I%20to%20Part%201005
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of Comment 11(c)-3 (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regz-small-creditor-assets-2023
   question: What was the asset threshold for the small-creditor exemption from the higher-priced mortgage escrow requirement for calendar year 2023?
@@ -470,7 +582,15 @@
   split: test
   expected_citations: ["Comment 35(b)(2)(iii)-1.iii.E.11"]
   answer_points: ["$2,537,000,000 in total assets on December 31, 2022 (with affiliates that regularly extended first-lien covered transactions)"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/part-1026/appendix-Supplement%20I%20to%20Part%201026
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of Comment 35(b)(2)(iii)-1.iii.E.11 (1 of 1 paragraphs) appears verbatim in 
+    the eCFR as of that date, and every number, date and dollar amount in the answer points appears in 
+    the cited text. Answer points reviewed against that text.
 
 # Regulation text.
 - id: regz-le-good-faith
@@ -479,7 +599,15 @@
   split: dev
   expected_citations: ["1026.19(e)(3)(i)"]
   answer_points: ["if the charge paid by or imposed on the consumer does not exceed the amount originally disclosed, except as provided in (e)(3)(ii) through (iv)"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.19#p-1026.19(e)(3)(i)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.19(e)(3)(i) (1 of 1 paragraphs) appears verbatim in the eCFR as of 
+    that date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regz-revised-le-timing
   question: What is the latest a creditor can give a revised Loan Estimate?
@@ -487,7 +615,15 @@
   split: test
   expected_citations: ["1026.19(e)(4)(ii)"]
   answer_points: ["not on or after the date the creditor provides the Closing Disclosure", "the consumer must receive it no later than four business days before consummation"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.19#p-1026.19(e)(4)(ii)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.19(e)(4)(ii) (1 of 1 paragraphs) appears verbatim in the eCFR as of 
+    that date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regz-billing-error-deadline
   question: How long does a credit card holder have to send a billing error notice?
@@ -495,7 +631,15 @@
   split: test
   expected_citations: ["1026.13(b)(1)"]
   answer_points: ["the creditor must receive it no later than 60 days after it transmitted the first periodic statement that reflects the alleged billing error"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.13#p-1026.13(b)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.13(b)(1) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regz-amount-financed
   question: How is the amount financed calculated for a closed-end credit disclosure?
@@ -503,7 +647,15 @@
   split: dev
   expected_citations: ["1026.18(b)"]
   answer_points: ["the principal loan amount or cash price less any downpayment", "plus other amounts financed by the creditor that are not part of the finance charge", "minus any prepaid finance charge"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.18#p-1026.18(b)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.18(b) (4 of 4 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regz-high-cost-apr-trigger
   question: At what annual percentage rate does a mortgage become a high-cost mortgage?
@@ -511,7 +663,15 @@
   split: dev
   expected_citations: ["1026.32(a)(1)(i)"]
   answer_points: ["APR exceeds the average prime offer rate for a comparable transaction by more than 6.5 percentage points for a first-lien transaction", "by more than 8.5 percentage points for a first lien on personal property with a loan amount under $50,000, or for a subordinate lien"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.32#p-1026.32(a)(1)(i)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.32(a)(1)(i) (4 of 4 paragraphs) appears verbatim in the eCFR as of 
+    that date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regz-hpml-apr-trigger
   question: What annual percentage rate makes a mortgage a higher-priced mortgage loan?
@@ -519,7 +679,15 @@
   split: test
   expected_citations: ["1026.35(a)(1)"]
   answer_points: ["APR exceeds the average prime offer rate for a comparable transaction by 1.5 or more percentage points for a first lien within the Freddie Mac limit", "by 2.5 or more percentage points for a first lien above that limit", "by 3.5 or more percentage points for a subordinate lien"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.35#p-1026.35(a)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.35(a)(1) (4 of 4 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regz-arm-adjustment-notice
   question: How far in advance must consumers be told that their adjustable-rate mortgage payment is about to change?
@@ -527,7 +695,15 @@
   split: dev
   expected_citations: ["1026.20(c)(2)"]
   answer_points: ["at least 60, but no more than 120, days before the first payment at the adjusted level is due", "at least 25 (but no more than 120) days for ARMs adjusting every 60 days or more often and certain ARMs originated before January 10, 2015"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.20#p-1026.20(c)(2)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1026.20(c)(2) (20 of 20 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: rege-overdraft-opt-in
   question: What must a bank do before it can charge overdraft fees on ATM and one-time debit card transactions?
@@ -535,7 +711,15 @@
   split: test
   expected_citations: ["1005.17(b)(1)"]
   answer_points: ["provide a notice in writing (or, if the consumer agrees, electronically), segregated from all other information, describing the overdraft service", "provide a reasonable opportunity to opt in", "obtain the consumer's affirmative consent", "confirm the consent in writing, including the right to revoke it"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1005.17#p-1005.17(b)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1005.17(b)(1) (5 of 5 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: rege-preauthorized-authorization
   question: How must a consumer authorize recurring preauthorized transfers out of their bank account?
@@ -543,7 +727,15 @@
   split: dev
   expected_citations: ["1005.10(b)"]
   answer_points: ["only by a writing signed or similarly authenticated by the consumer", "the person obtaining the authorization must provide a copy to the consumer"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1005.10#p-1005.10(b)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1005.10(b) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: rege-late-report-liability
   question: What is my maximum liability if I report a lost debit card after more than two business days?
@@ -551,7 +743,15 @@
   split: test
   expected_citations: ["1005.6(b)(2)"]
   answer_points: ["the lesser of $500 or the sum of $50 (or the transfers in the first two business days, if less) and the transfers after the two business days that would not have occurred with timely notice"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1005.6#p-1005.6(b)(2)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1005.6(b)(2) (3 of 3 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: rege-remittance-error-window
   question: How long does a sender have to report an error on an international remittance transfer?
@@ -559,7 +759,15 @@
   split: dev
   expected_citations: ["1005.33(b)(1)(i)"]
   answer_points: ["the provider must receive the notice no later than 180 days after the disclosed date of availability"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1005.33#p-1005.33(b)(1)(i)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1005.33(b)(1)(i) (1 of 1 paragraphs) appears verbatim in the eCFR as of 
+    that date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regb-record-retention
   question: How long must a creditor keep a consumer credit application after telling the applicant what action it took?
@@ -567,7 +775,15 @@
   split: test
   expected_citations: ["1002.12(b)(1)"]
   answer_points: ["25 months after the date the creditor notifies the applicant of action taken or of incompleteness (12 months for business credit)"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.12#p-1002.12(b)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1002.12(b)(1) (6 of 6 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regb-age-as-factor
   question: Can a creditor take an applicant's age into account when deciding on credit?
@@ -575,7 +791,15 @@
   split: dev
   expected_citations: ["1002.6(b)(2)"]
   answer_points: ["generally a creditor shall not take into account an applicant's age", "an empirically derived credit scoring system may use age if an elderly applicant's age is not assigned a negative factor", "a judgmental system may consider age only to determine a pertinent element of creditworthiness", "age may be used to favor an elderly applicant"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.6#p-1002.6(b)(2)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1002.6(b)(2) (4 of 4 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 - id: regb-appraisal-copy-timing
   question: When must a lender give me a copy of the appraisal on a first-lien mortgage application?
@@ -583,16 +807,34 @@
   split: test
   expected_citations: ["1002.14(a)(1)"]
   answer_points: ["promptly upon completion, or three business days before consummation (closed-end) or account opening (open-end), whichever is earlier", "the applicant may waive the timing and receive copies at or before consummation"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.14#p-1002.14(a)(1)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1002.14(a)(1) (1 of 1 paragraphs) appears verbatim in the eCFR as of that 
+    date, and every number, date and dollar amount in the answer points appears in the cited text. 
+    Answer points reviewed against that text.
 
 # The three persistent misses, asked the way a consumer would (held out: Week 3 tuned on the originals).
 - id: regz-rescission-plain
   question: I refinanced the mortgage on my home last week. How long do I have to cancel the loan?
   as_of: 2024-06-01
   split: test
-  expected_citations: ["1026.23(a)(3)(i)"]
-  answer_points: ["until midnight of the third business day following consummation, delivery of the notice, or delivery of all material disclosures, whichever occurs last"]
-  status: draft
+  expected_citations: ["1026.23(a)(3)(i)", "1026.23(f)(2)"]
+  answer_points: ["if the right applies, until midnight of the third business day following consummation, delivery of the notice, or delivery of all material disclosures, whichever occurs last", "a refinancing by the same creditor of credit already secured by the principal dwelling has no right to rescind, except to the extent the new amount financed exceeds the unpaid principal balance, any earned unpaid finance charge and the costs of the refinancing"]
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.23#p-1026.23(a)(3)(i)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by hand:
+    the cached text of 1026.23(a)(3)(i) and 1026.23(f)(2) appears verbatim in the eCFR as of that date
+    (https://www.ecfr.gov/on/2024-06-01/title-12/section-1026.23#p-1026.23(f)(2)). 1026.23(f)(2) was added
+    on the reviewer's decision (2026-11-29): the question is about a refinance, and a refinancing by the
+    same creditor has no right of rescission except for new money, so the three-business-day answer
+    alone would mislead. The question does not say which lender, so a complete answer gives both.
 
 - id: regb-1071-plain
   question: Did my bank have to start collecting data on its small business loans by June 2024?
@@ -600,7 +842,15 @@
   split: test
   expected_citations: ["1002.105(b)", "1002.114(b)"]
   answer_points: ["no institution was yet required to comply on that date; compliance dates were tiered (2,500+: October 1, 2024; 500+: April 1, 2025; 100+: January 1, 2026)"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1002.105#p-1002.105(b)
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: the cached text of 1002.105(b) (1 of 1 paragraphs), 1002.114(b) (5 of 5 paragraphs) appears 
+    verbatim in the eCFR as of that date, and every number, date and dollar amount in the answer points 
+    appears in the cited text. Answer points reviewed against that text.
 
 # Abstentions: regulations outside the corpus.
 - id: oos-hmda-reporting
@@ -609,7 +859,14 @@
   split: test
   should_abstain: true
   answer_points: ["HMDA reporting is Regulation C (12 CFR Part 1003), which is not in the corpus"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1003.1
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: 12 CFR 1003.1: 'This part, known as Regulation C' (HMDA); part 1003 is not in 
+    config/corpus.yaml, so a correct answer refuses and names it.
 
 - id: oos-respa-escrow-cushion
   question: What is the largest cushion a mortgage servicer may keep in an escrow account?
@@ -617,7 +874,14 @@
   split: dev
   should_abstain: true
   answer_points: ["escrow account limits are Regulation X (12 CFR Part 1024), which is not in the corpus"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-1024.17
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: 12 CFR 1024.17 (Regulation X): cushion no greater than one-sixth of estimated total annual 
+    escrow payments; part 1024 is not in config/corpus.yaml, so a correct answer refuses and names it.
 
 - id: oos-credit-union-rate-cap
   question: What is the maximum interest rate a federal credit union may charge on a loan?
@@ -625,4 +889,12 @@
   split: test
   should_abstain: true
   answer_points: ["the federal credit union rate ceiling is NCUA regulation 12 CFR Part 701, which is not in the corpus"]
-  status: draft
+  status: verified
+  verified_by: claude-ecfr-api-check
+  verified_on: 2026-11-29
+  verified_source: https://www.ecfr.gov/on/2024-06-01/title-12/section-701.21
+  notes: >-
+    Verified 2026-11-29 by an automated check against the eCFR versioner API (full/2024-06-01), not by 
+    hand: 12 CFR 701.21: federal credit unions may not exceed 15 percent per year unless the NCUA Board 
+    sets a higher maximum; part 701 is not in config/corpus.yaml, so a correct answer refuses and names 
+    it.

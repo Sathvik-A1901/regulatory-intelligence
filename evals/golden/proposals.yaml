@@ -9,31 +9,3 @@
 # Fields: id (golden item), citations / answer_points (proposed replacements, optional),
 # references (extra eCFR pages worth opening, optional), flag (what the reviewer must decide).
 # Drafted 2026-11-29 from the cached eCFR text in data/processed; not legal advice.
-
-- id: regz-late-fee-2024-06
-  flag: >-
-    The cached eCFR prints the $8 late-fee safe harbor in 1026.52(b)(1)(ii) from 2024-05-14, but a court
-    stayed the rule before that date and later vacated it, so the text was never enforceable. Decide whether
-    the item tests what the eCFR says (as drafted) or should note that the rule never took effect; the
-    expected answer must not present $8 as the binding limit without that caveat.
-
-- id: regz-late-fee-2024-01
-  flag: >-
-    $30 / $41 are the amounts in force from 2022-01-01 to 2024-05-14 in the cached text. Confirm on the
-    2024-01-01 eCFR page; see regz-late-fee-2024-06 for the pair.
-
-- id: regz-cd-hand-delivery-example
-  flag: >-
-    The Monday answer comes from Comment 19(f)(1)(ii)-1 and assumes each weekday is a business day. For
-    1026.19(f)(1)(ii) a business day is every day except Sundays and legal public holidays, so Saturday
-    counts. Decide whether the answer should say so.
-
-- id: regz-tila-threshold-2025
-  flag: >-
-    The 2025 amount is Comment 3(b)-3.xvi; .xv (2024) is still printed on that date, so a retriever that
-    returns .xv has the wrong year. Both items expect 1026.3(b)(1)(i) and the year's comment: recall needs both.
-
-- id: regb-1071-tier1-date-2025b
-  flag: >-
-    July 1, 2026 is the date in 1002.114(b)(1) as amended on 2025-07-18 (cached text). Confirm on the
-    2025-09-01 eCFR page; the 2026-06-30 rewrite later replaced the tiers entirely.
