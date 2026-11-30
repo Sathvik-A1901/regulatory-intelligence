@@ -237,6 +237,25 @@ LLM for later phases: Anthropic API (not used yet).
 - Still open from the audit plan: text fidelity (XML paragraph text == chunk text), an independent oracle,
   unmarked paragraphs, then the weekly freshness / FR coverage / content-trend warnings.
 
+## Benchmark and golden expansion batch 1 (2026-11-29)
+- Harness: matching is part-aware (evals/harness.py chunk_matches / expected_part). A citation names its
+  part (1026.19..., 'Appendix H to Part 1026'); bare 'Comment ...' takes the item's new `part` field, and
+  loading fails without it. Comment sub-paragraphs match with a dot (Comment 19(f)(1)(ii)-1 covers -1.i).
+  Results keep all k (top, top_parts). GoldenItem `split: dev|test` (default dev; the 16 seeds are dev);
+  `run_suite --split`. check_golden links Supplement I via the item's part.
+- Verified benchmark (13 scored): hybrid+rerank MiniLM recall@10 0.769, MRR 0.606, hit@1 0.538, best;
+  bge-reranker-base same recall, MRR 0.503, hit@1 0.308, 3x latency. Misses in every variant:
+  regz-rescission-period, regb-1071-after, regz-cd-timing (bge finds it at 5). Unchanged by part-aware matching.
+- Batch 1: 33 drafts (14 dev, 19 test, 3 abstentions) appended to golden.yaml: 1071 compliance-date triple,
+  1071 threshold pair (100 -> 1,000), TILA exemption threshold pair (Comment 3(b)-3.xv/.xvi), late-fee pair
+  (1026.52(b)(1)(ii), flagged: the $8 rule was stayed and vacated), commentary items (Reg Z/B/E), 15
+  regulation-text items, consumer-phrased versions of the misses (test), out-of-corpus Reg C, Reg X, NCUA.
+  Flags in proposals.yaml. check_golden: 49 OK.
+- Diagnostic on drafts (not results), hybrid+expand+rerank MiniLM: dev recall 0.769 / MRR 0.296, test 0.765 /
+  0.504. Misses show the next problems: year-indexed commentary (.xv/.xvi never retrieved), consumer phrasing
+  of the misses (rescission retrieves the H-9 model form), cross-regulation drift (a Reg E fee question gets
+  Reg Z comment 13(i)), regulation text vs its commentary (late fee 2024-01 gets Comment 52(b)(1)(ii)-3).
+
 ## GPU reranking (2026-11-29)
 - retrieval/device.py: device "auto" (default; $REGINTEL_DEVICE) = CUDA if a session really starts on it,
   else CPU; "cuda" errors instead of running on CPU; "cpu" forced. Checks the session's providers, since
@@ -255,7 +274,8 @@ LLM for later phases: Anthropic API (not used yet).
 
 ## Next steps
 1. Week 3, remaining:
-   a. Golden set: all 16 seeds verified; expand toward ~200 (dev/test split, user phrasing, ~30 as-of pairs, ~20 abstentions).
+   a. Golden set: verify batch 1 (33 drafts) with the worksheet; keep expanding toward ~200 (~30 as-of
+      pairs, ~20 abstentions).
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
 2. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.

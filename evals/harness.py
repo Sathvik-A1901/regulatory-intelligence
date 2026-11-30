@@ -17,13 +17,15 @@ Metrics
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 from statistics import mean
+from typing import Literal
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from ingest.metadata import Chunk
 from retrieval.entitlements import Policy, ablation_filter_ignoring_dates, build_filter
@@ -34,6 +36,11 @@ class GoldenItem(BaseModel):
     question: str
     as_of: date
     role: str = "public"
+    # The regulation the question is about. Required when an expected citation does not name its part:
+    # Supplement I citations ('Comment 8(a)-1') read the same in Regs Z, B and E.
+    part: str | None = None
+    # dev: may be used to tune retrieval; test: held out, only scored.
+    split: Literal["dev", "test"] = "dev"
     expected_citations: list[str] = []
     answer_points: list[str] = []
     should_abstain: bool = False
@@ -43,6 +50,12 @@ class GoldenItem(BaseModel):
     verified_by: str | None = None
     verified_on: date | None = None
     verified_source: str | None = None
+
+    @model_validator(mode="after")
+    def _parts_known(self) -> GoldenItem:
+        for cite in self.expected_citations:
+            expected_part(cite, self.part)  # raises if the part cannot be told
+        return self
 
 
 def load_golden(path: Path) -> list[GoldenItem]:
@@ -55,9 +68,31 @@ def load_chunks(path: Path) -> list[Chunk]:
 
 
 def citation_matches(expected: str, got: str) -> bool:
-    """Same clause, or a descendant of it. '1026.19(e)(1)' matches '1026.19(e)(1)(iii)'."""
+    """Same clause, or a descendant of it. '1026.19(e)(1)' matches '1026.19(e)(1)(iii)'.
+
+    Compares citation text only; use chunk_matches, which also checks the part.
+    """
     got = got.split(" [part")[0]
-    return got == expected or got.startswith(expected + "(") or got.startswith(expected + "-")
+    if got == expected or got.startswith(expected + "(") or got.startswith(expected + "-"):
+        return True
+    # Comment paragraphs nest with dots: 'Comment 19(e)(1)(iii)-5' covers 'Comment 19(e)(1)(iii)-5.i'.
+    return expected.startswith("Comment ") and got.startswith(expected + ".")
+
+
+def expected_part(citation: str, item_part: str | None) -> str:
+    """The CFR part an expected citation belongs to: from the citation if it names one, else the item's."""
+    if m := re.match(r"(\d{3,4})\.", citation):
+        return m.group(1)
+    if m := re.search(r"\bto Part (\d{3,4})\b", citation):
+        return m.group(1)
+    if item_part is None:
+        raise ValueError(f"'{citation}' does not name its part: set the item's `part`")
+    return item_part
+
+
+def chunk_matches(expected: str, item_part: str | None, chunk: Chunk) -> bool:
+    """citation_matches, and the chunk is in the expected citation's part."""
+    return chunk.part == expected_part(expected, item_part) and citation_matches(expected, chunk.citation)
 
 
 @dataclass
@@ -68,7 +103,8 @@ class ItemResult:
     rr: float
     stale_rate: float
     stale_rate_unfiltered: float
-    top: list[str] = field(default_factory=list)
+    top: list[str] = field(default_factory=list)  # all k citations, in rank order
+    top_parts: list[str] = field(default_factory=list)  # the part of each, same order
     missing: list[str] = field(default_factory=list)
 
 
@@ -85,9 +121,9 @@ def evaluate(retriever, items: list[GoldenItem], k: int = 10, policy: Policy | N
         hits = retriever.search(it.question, build_filter(it.role, it.as_of, policy), k=k)
         cites = [h.chunk.citation for h in hits]
 
-        found = [e for e in it.expected_citations if any(citation_matches(e, c) for c in cites)]
-        first = next((i for i, c in enumerate(cites)
-                      if any(citation_matches(e, c) for e in it.expected_citations)), None)
+        found = [e for e in it.expected_citations if any(chunk_matches(e, it.part, h.chunk) for h in hits)]
+        first = next((i for i, h in enumerate(hits)
+                      if any(chunk_matches(e, it.part, h.chunk) for e in it.expected_citations)), None)
 
         # Ablation: same retriever with the version filter disabled.
         raw = retriever.search(it.question, ablation_filter_ignoring_dates(it.role, policy), k=k)
@@ -98,7 +134,8 @@ def evaluate(retriever, items: list[GoldenItem], k: int = 10, policy: Policy | N
             rr=1.0 / (first + 1) if first is not None else 0.0,
             stale_rate=_stale(hits, it.as_of),
             stale_rate_unfiltered=_stale(raw, it.as_of),
-            top=cites[:5],
+            top=cites,
+            top_parts=[h.chunk.part for h in hits],
             missing=[e for e in it.expected_citations if e not in found],
         ))
 

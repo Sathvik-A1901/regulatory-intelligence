@@ -10,7 +10,7 @@ from ingest.metadata import Chunk, DocKind
 
 
 def _c(cite, text, start=date(2017, 1, 3), end=None):
-    return Chunk(chunk_id=f"{cite}|{start}", title=12, part="1026", section=cite.split("(")[0],
+    return Chunk(chunk_id=f"{cite}|{start}", title=12, part=cite.split(".")[0], section=cite.split("(")[0],
                  section_heading="§ Test", citation=cite, kind=DocKind.REGULATION, text=text,
                  valid_from=start, valid_to=end, document_version="v", parent_id="p")
 

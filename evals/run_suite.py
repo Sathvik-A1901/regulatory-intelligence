@@ -244,6 +244,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--compare-baseline", action="store_true",
                     help="With --ablation: also score the baseline (no aliases, no expansion) for a before/after table")
     ap.add_argument("--verified-only", action="store_true")
+    ap.add_argument("--split", choices=["dev", "test"], default=None,
+                    help="Score only one split of the golden set (default: both)")
     ap.add_argument("--min-recall", type=float, default=0.0)
     ap.add_argument("--smoke", action="store_true", help="Use the fixture corpus and smoke golden set")
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "retrieval_ablation.md")
@@ -259,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
         chunks = load_chunks(args.chunks)
         golden = args.golden or ROOT / "evals" / "golden" / "golden.yaml"
 
-    items = load_golden(golden)
+    items = [it for it in load_golden(golden) if args.split in (None, it.split)]
     factory = Factory(chunks, args.embed_model, args.rerank_model, aliases=not args.no_aliases, device=args.device)
     include_drafts = not args.verified_only
 

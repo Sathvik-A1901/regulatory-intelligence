@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from statistics import median
 
-from evals.harness import citation_matches, load_chunks, load_golden
+from evals.harness import chunk_matches, load_chunks, load_golden
 from evals.run_suite import ROOT, Factory
 from retrieval.device import cuda_available
 from retrieval.entitlements import build_filter
@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
                     times.append(1000 * (time.perf_counter() - t))
                 order = sorted(range(len(pool)), key=lambda i: (-scores[i], i))
                 target = next((p + 1 for p, i in enumerate(order)
-                               if any(citation_matches(e, pool[i].chunk.citation) for e in it.expected_citations)),
+                               if any(chunk_matches(e, it.part, pool[i].chunk) for e in it.expected_citations)),
                               None)
                 rows.append((model, device, qid, median(times), target, len(pool),
                              [pool[i].chunk.citation for i in order[:10]]))

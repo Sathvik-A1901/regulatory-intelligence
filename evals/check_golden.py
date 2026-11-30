@@ -30,7 +30,7 @@ from pathlib import Path
 
 import yaml
 
-from evals.harness import GoldenItem, citation_matches, load_chunks, load_golden
+from evals.harness import GoldenItem, chunk_matches, load_chunks, load_golden
 from ingest.metadata import Chunk
 from retrieval.bm25 import tokenize
 
@@ -60,8 +60,8 @@ class ItemReport:
         return "OK"
 
 
-def cited_in_force(chunks: list[Chunk], citation: str, on: date) -> list[Chunk]:
-    return sorted((c for c in chunks if citation_matches(citation, c.citation) and c.in_force_on(on)),
+def cited_in_force(chunks: list[Chunk], citation: str, on: date, part: str | None = None) -> list[Chunk]:
+    return sorted((c for c in chunks if chunk_matches(citation, part, c) and c.in_force_on(on)),
                   key=lambda c: c.citation)
 
 
@@ -92,7 +92,7 @@ def check_items(items: list[GoldenItem], chunks: list[Chunk], parts: set[str]) -
     for it in items:
         rep = ItemReport(it)
         for cite in it.expected_citations:
-            hits = cited_in_force(chunks, cite, it.as_of)
+            hits = cited_in_force(chunks, cite, it.as_of, it.part)
             rep.cited += hits
             rep.checks.append(Check("citation_in_force", bool(hits),
                                     f"{cite}: {len(hits)} chunk(s) in force on {it.as_of}"))
@@ -107,12 +107,14 @@ def check_items(items: list[GoldenItem], chunks: list[Chunk], parts: set[str]) -
         for o in twins:
             if it.should_abstain and not it.expected_citations:
                 # The twin's answer must not have been in force on this item's date.
-                early = [c for cite in o.expected_citations for c in cited_in_force(chunks, cite, it.as_of)]
+                early = [c for cite in o.expected_citations for c in cited_in_force(chunks, cite, it.as_of, o.part)]
                 rep.checks.append(Check("abstain", not early,
                                         f"{o.id}'s citations in force on {it.as_of}: {len(early)}"))
             elif o.expected_citations == it.expected_citations and it.expected_citations:
-                mine = {c.text for cite in it.expected_citations for c in cited_in_force(chunks, cite, it.as_of)}
-                theirs = {c.text for cite in o.expected_citations for c in cited_in_force(chunks, cite, o.as_of)}
+                mine = {c.text for cite in it.expected_citations
+                        for c in cited_in_force(chunks, cite, it.as_of, it.part)}
+                theirs = {c.text for cite in o.expected_citations
+                          for c in cited_in_force(chunks, cite, o.as_of, o.part)}
                 rep.checks.append(Check("as_of_pair", mine != theirs,
                                         f"cited text differs between {it.as_of} and {o.as_of}: {mine != theirs}"))
 
@@ -154,6 +156,8 @@ def ecfr_url(citation: str, on: date, part: str | None = None) -> str:
 
 def it_part(it: GoldenItem) -> str | None:
     """The CFR part an item's citations belong to ('1026.19(e)' -> '1026'), for Supplement I links."""
+    if it.part:
+        return it.part
     for c in it.expected_citations:
         if not c.startswith("Comment "):
             return c.split(".")[0]
@@ -181,11 +185,11 @@ def check_proposal(it: GoldenItem, prop: dict, chunks: list[Chunk]) -> tuple[lis
     checks: list[Check] = []
     cited: list[Chunk] = []
     for cite in prop.get("citations", []):
-        hits = cited_in_force(chunks, cite, it.as_of)
+        hits = cited_in_force(chunks, cite, it.as_of, it.part)
         cited += hits
         checks.append(Check("proposed_citation_in_force", bool(hits),
                             f"{cite}: {len(hits)} chunk(s) in force on {it.as_of}"))
-    pool = cited or [c for cite in it.expected_citations for c in cited_in_force(chunks, cite, it.as_of)]
+    pool = cited or [c for cite in it.expected_citations for c in cited_in_force(chunks, cite, it.as_of, it.part)]
     text = "\n".join(c.text for c in pool)
     if pool:
         for pt in prop.get("answer_points", []):
