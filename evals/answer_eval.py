@@ -106,6 +106,9 @@ def main(argv=None) -> int:
     ap.add_argument("--calibrate", action="store_true", help="Set --min-score on the dev split first")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
+    from answer.env import load_env
+
+    load_env()  # API keys from the local, gitignored .env (shell variables win)
 
     from api.app import EXTRACTIVE_MIN_SCORE
     from evals.run_suite import Factory
@@ -113,7 +116,7 @@ def main(argv=None) -> int:
     chunks = load_chunks(ROOT / "data" / "processed" / "chunks.jsonl")
     items = [it for it in load_golden(ROOT / "evals" / "golden" / "golden.yaml") if it.status == "verified"]
     retriever = Factory(chunks, None, None).build("hybrid+rerank")
-    svc = AnswerService(retriever, ExtractiveAnswerer())
+    svc = AnswerService(retriever, ExtractiveAnswerer(), chunks=chunks)  # chunks: for earlier versions
     threshold = args.min_score if args.min_score is not None else EXTRACTIVE_MIN_SCORE
     if args.calibrate:
         threshold = calibrate(svc, items)

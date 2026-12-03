@@ -1,0 +1,64 @@
+# SYNTHETIC internal documents for a fictional "Example Bank". Written for this project to demonstrate
+# permission-aware retrieval: no real institution, policy, review or examination is described here.
+#
+# Each document has an access class from config/entitlements.yaml (internal, restricted, supervisory) and
+# one or more dated versions, so internal text is version-aware the same way the regulations are.
+# Roles: public -> public; analyst -> + internal; compliance_reviewer -> + restricted; supervisor -> + supervisory.
+documents:
+  - id: EB-SOP-LE-01
+    title: Loan Estimate delivery procedure
+    access_class: internal
+    versions:
+      - valid_from: 2019-01-01
+        valid_to: 2023-01-01
+        text: >-
+          Example Bank procedure (synthetic): for every mortgage application, the loan officer must deliver or
+          mail the Loan Estimate no later than the third business day after receiving the application, as
+          required by 12 CFR 1026.19(e)(1)(iii). Log the delivery date in the loan file.
+      - valid_from: 2023-01-01
+        text: >-
+          Example Bank procedure (synthetic): for every mortgage application, the loan officer must deliver
+          the Loan Estimate within two business days after receiving the application. This is stricter than
+          the three-business-day deadline in 12 CFR 1026.19(e)(1)(iii). Compliance reviews a 10 percent sample
+          of loan files each month for Loan Estimate timing.
+
+  - id: EB-SOP-ADV-02
+    title: Adverse action notice procedure
+    access_class: internal
+    versions:
+      - valid_from: 2020-06-01
+        text: >-
+          Example Bank procedure (synthetic): notify the applicant of action taken on a completed credit
+          application within 25 days, earlier than the 30-day limit in 12 CFR 1002.9(a)(1)(i). The adverse
+          action notice must state the specific principal reasons; never use "internal standards" or "did not
+          meet our policy" as a reason.
+
+  - id: EB-SOP-EFT-05
+    title: Error resolution intake
+    access_class: internal
+    versions:
+      - valid_from: 2021-01-01
+        text: >-
+          Example Bank procedure (synthetic): when a customer reports an electronic fund transfer error by
+          phone, open the investigation the same day. Do not wait for written confirmation. Provisional credit
+          decisions follow the 10-business-day rule in 12 CFR 1005.11(c).
+
+  - id: EB-MEMO-FL-03
+    title: Fair lending review, adverse action notices (findings)
+    access_class: restricted
+    versions:
+      - valid_from: 2024-03-01
+        text: >-
+          Example Bank internal review (synthetic, restricted): the 2023 fair lending review found 3 adverse
+          action notices in the fourth quarter that gave "internal standards" as the reason for denial, which
+          12 CFR 1002.9(b)(2) says is insufficient. Corrective training for underwriters is due by June 30, 2024.
+
+  - id: EB-EXAM-04
+    title: Supervisory exam note, Closing Disclosure timing
+    access_class: supervisory
+    versions:
+      - valid_from: 2024-05-01
+        text: >-
+          Example Bank examination note (synthetic, supervisory): examiners found two mortgage loans where the
+          consumer received the Closing Disclosure fewer than three business days before consummation, contrary
+          to 12 CFR 1026.19(f)(1)(ii)(A). Management must report the root cause within 60 days.

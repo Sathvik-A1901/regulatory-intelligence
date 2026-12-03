@@ -78,3 +78,16 @@ def test_no_other_retrieval_module_filters_on_its_own():
             if isinstance(node, ast.Attribute) and node.attr in GATE_ONLY:
                 offenders.append(f"{path.name}:{node.lineno} .{node.attr}")
     assert not offenders, f"filtering outside entitlements.py: {offenders}"
+
+
+def test_history_filter_ignores_dates_but_keeps_entitlements(caplog):
+    from retrieval.entitlements import history_filter
+
+    old_public = _chunk("d", "old public text", AccessClass.PUBLIC, end=date(2020, 1, 1))
+    old_restricted = _chunk("e", "old restricted text", AccessClass.RESTRICTED, end=date(2020, 1, 1))
+    with caplog.at_level("INFO", logger="regintel.audit"):
+        flt = history_filter("public")
+    assert flt.admits(old_public)  # a version no longer in force is visible for history
+    assert not flt.admits(old_restricted)  # but never one the role may not read
+    assert not history_filter("intern").admits(old_public)  # unknown role: nothing
+    assert any('"purpose": "history"' in r.getMessage() for r in caplog.records)

@@ -289,6 +289,66 @@ LLM for later phases: Anthropic API (not used yet).
   per split. Extractive, threshold 0.508 calibrated on dev: abstention 0.967 dev / 0.789 test (0/2 test
   abstentions caught), citation recall 0.404 dev / 0.667 test. The Claude run is not done: no API key here.
 - demo/run_demo.py + demo/README.md (captured output). .claude/launch.json for the UI lives in D:/RAG-project.
+- In effect vs previously (2026-11-29): AnswerService looks up earlier versions of the top 4 in-force passages
+  (same part, section, citation; up to 2 each) through retrieval.entitlements.history_filter (entitlements only,
+  no date; audit purpose "history") and offers them as P# passages. Draft/JSON schema gained `previously` +
+  `previous_citations`; check() lets `answer` cite only S# and `previously` only P#. Answer gained `previously`,
+  `previous_citations` and `timeline` (per cited provision: in_effect_since / until, new_provision, earlier and
+  later versions with point-in-time eCFR links). UI: "In effect on <date>" card (badge: since / since at least the
+  corpus start / new provision; warning when the text changed after the date), "Previously" card, timeline,
+  sources, example questions. Tests: 16 e2e (2023 QM shows the 2017-2021 text only as P1; 2019 shows the later
+  2021 change; P#/S# misuse dropped). Answering still rests only on text in force on the date.
+- Review fixes: (1) renumbered text: when a citation has no earlier version, the parent citation's version that
+  ended the day it began is used (retrieval.expand.parent_citation), shown as "earlier version, under <parent>"
+  and Timeline.renumbered_from (real case: 1026.43(e)(5)(i)(B) split into (B)(1)-(3) on 2021-03-01).
+  new_provision now means "no predecessor in the corpus", worded so in the UI (never "not in the regulation").
+  (2) one history_filter per request: audit purposes per ask are exactly [query, history] (was 7 entries).
+  (3) tests: history_filter keeps entitlements and logs purpose "history"; a restricted parent is never offered
+  to public but is to compliance_reviewer. 159 tests.
+
+## Answer-side retrieval fixes: siblings + corrective pass (2026-12-03)
+- Trigger: "when must a consumer receive closing disclosure" abstained (Gemini, public, 2026-12-03): retrieval
+  had 1026.19(f)(1)(ii)(B) (timeshare) and (f)(2) but not (f)(1)(ii)(A), the general three-day rule (the known
+  regz-cd-timing miss). With only (B), a small model also cited (f)(2)(ii) for the general rule (misattribution
+  the citation check cannot catch).
+- AnswerService.siblings(): for each of the 8 hits, the first in-force, admitted paragraph under the same parent
+  (_order: (1)<(2)<(10), (i)<(ii), (A)<(B)), max 4. Adds (f)(1)(ii)(A) as S11 for that question.
+- Corrective pass: DRAFT_SCHEMA gains `lookups` (citations or phrases, only when abstaining for a missing
+  passage). AnswerService.lookup(): CITATION pattern -> the citation and its subparagraphs, else retriever.search;
+  all through the request's filter; max 6 new S#; one more writer call. Answer.corrective {lookups, added,
+  answered}; UI note "Second retrieval pass ...". Live (before siblings): Gemini asked for (f)(1)(ii)(A) and
+  (f)(1)(i), then answered correctly. After siblings: answered on the first pass in ~3 s.
+- Retrieval eval (evals.run_suite) is unchanged: both steps live in the answer service only.
+
+## LLM providers and fallback (2026-12-03)
+- Claude key given (2026-11-30) was valid but the account had no credits ("credit balance is too low"); no
+  billed call ran. Fallback added: ClaudeAnswerer/Explainer wrap API calls in call_claude -> WriterUnavailable
+  (user-facing reason); AnswerService(fallback_answerer, fallback_explainer) answers in extractive / context
+  mode and sets Answer.notice ("<Provider> unavailable (reason); answered without an LLM."); UI shows it.
+- answer/gemini.py (REST via httpx, no SDK): GeminiAnswerer / GeminiExplainer reuse the shared prompts and
+  parsing (llm.user_prompt / draft_from, explain.explain_prompt / summary_from); responseSchema = JSON schema
+  minus additionalProperties. Model list gemini-3.5-flash -> 3.8-flash -> 3.1-flash-lite (REGINTEL_GEMINI_MODEL
+  first); 404/429/500/503 and timeouts (30 s) try the next; the model that answers moves to the front and the
+  writer and explainer share the list. 2026-12-03: 3.5/3.8 returned 503 "high demand"; 3.1-flash-lite answered
+  (first question ~42 s while the busy ones timed out, then ~2 s). Live results were good: QM 2023 (cap removed,
+  APR thresholds), fair lending memo for compliance_reviewer (policy vs rule kept apart), deposit insurance abstains.
+- split_grouped(): '[S3, S1]' -> '[S3] [S1]' before citation checks (Gemini groups ids). Keys are read from
+  env only (GEMINI_API_KEY / GOOGLE_API_KEY / ANTHROPIC_API_KEY); never written to the repo. tests/test_gemini.py (6).
+
+## MVP showcase: plain-English explainer, permissions (2026-11-29)
+- answer/explain.py: runs after check() on non-abstained answers. ClaudeExplainer (one call; JSON plain /
+  key_points / terms / citations; citations re-checked against the answer's S#/P#; refusal -> context only).
+  ContextExplainer (no LLM): context from metadata (regulation, provision, since / renumbered / changed after,
+  internal docs used) + glossary of 10 terms paraphrasing cited CFR definitions. Answer.summary.
+- Permissions demo: internal_docs/example_bank.yaml (synthetic Example Bank: LE procedure internal with 2019
+  and 2023 versions, adverse action and EFT procedures internal, fair lending memo restricted from 2024-03-01,
+  exam note supervisory from 2024-05-01). answer/internal_docs.py -> Chunks (part "EB", kind sop, own
+  intervals, superseded_by); added to the index in api.default_service only (chunks.jsonl and audits untouched).
+  Answer.access {role, may_read, as_of, role_known}; Citation/SourceText.access_class; no eCFR url for EB;
+  writer prompt: internal docs are policy, not law. GET /api/roles. UI: who-can-read line, access strip on
+  every answer, access badges, "Compare with public" (two roles side by side, role-only sources highlighted),
+  permission example buttons. tests/test_permissions_e2e.py (9): what each role's writer is shown, versions
+  of internal docs, not visible before their date. 173 tests.
 
 ## GPU reranking (2026-11-29)
 - retrieval/device.py: device "auto" (default; $REGINTEL_DEVICE) = CUDA if a session really starts on it,

@@ -86,6 +86,15 @@ def build_filter(role: str, as_of: date, policy: Policy | None = None) -> Retrie
     return _decide(role, as_of, policy, "query")
 
 
+def history_filter(role: str, policy: Policy | None = None) -> RetrievalFilter:
+    """Entitlements only, no date: for showing earlier versions of text the asker may read.
+
+    Used to explain what a provision said before the as-of date. Never for answering: the answer
+    rests only on text in force on that date, which build_filter enforces.
+    """
+    return _decide(role, None, policy, "history")
+
+
 def ablation_filter_ignoring_dates(role: str, policy: Policy | None = None) -> RetrievalFilter:
     """Eval-only: drops the as-of filter to measure what it buys. Entitlements still apply."""
     return _decide(role, None, policy, "eval-ablation")

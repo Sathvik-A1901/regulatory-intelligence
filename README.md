@@ -57,8 +57,27 @@ python -m demo.run_demo
 
 Question + as-of date (+ role) -> retrieval with entitlements and the date enforced (hybrid + MiniLM rerank,
 top 8) -> an answer writer -> a citation check -> answer with point-in-time eCFR links, or an abstention with
-the reason. The writer is Claude (`claude-opus-5-5`, structured JSON output, refusal fallback) when an API key
-is set, otherwise an extractive mode that quotes the top passages. Every citation must name a passage the
+the reason. Each answer separates **what is in effect on the date** (cited [S#], text in force then) from **what
+the rule was before** (cited [P#], earlier versions of the same provisions), and shows a dated timeline per cited
+provision, including changes after the date asked about.
+
+**Permissions** are shown the same way. Alongside the regulations, the index holds a few synthetic internal
+documents for a fictional "Example Bank" (`internal_docs/example_bank.yaml`: internal procedures, a
+restricted review memo, a supervisory exam note, some with versions of their own). Every answer carries its
+access check (role, the classes it may read, the date), every source an access badge, and "Compare with
+public" runs the same question as two roles side by side. The filter runs inside retrieval, before ranking,
+so text a role may not read never reaches the model (`tests/test_permissions_e2e.py`). The role is picked in
+the UI for the demo; in production it would come from the user's login. Each answer also opens with a
+plain-English card: Claude's explanation with a key, or the answer's context (regulation, section, dates,
+changes) and a small glossary without one. The writer is Claude (`claude-opus-5-5`, structured JSON output, refusal fallback) when
+`ANTHROPIC_API_KEY` is set, or Google Gemini (`GEMINI_API_KEY`; tries `gemini-3.5-flash`, `gemini-3.8-flash`,
+then `gemini-3.1-flash-lite`, moving past overloaded models) when only that is set; otherwise an extractive
+mode that quotes the top passages. `REGINTEL_ANSWERER=claude|gemini|extractive` forces one. If the LLM
+fails (no credits, bad key, overload), the answer comes from the extractive mode with a visible notice. Before the
+writer runs, the first paragraph under the same parent as each hit is added (a rule and its exception are
+usually siblings, and search often finds only the exception); if the writer still abstains for a missing
+passage, it names citations or phrases to look up, and one corrective pass fetches them through the same
+date and role filter and asks again. Every citation must name a passage the
 writer was sent; an answer with none left is withheld. See [demo/README.md](demo/README.md).
 
 Answer-level eval (`python -m evals.answer_eval`): extractive mode only so far, since no API key was
@@ -100,7 +119,7 @@ Ingestion writes `data/processed/chunks.jsonl`, the parsed versions of every uni
 |---|---|
 | Regulatory text and version history | **Real**: eCFR versioner API |
 | Effective dates and supersession | **Real**: eCFR version dates, linked to Federal Register final rules |
-| Internal SOPs | **Authored** for this project (Phase 5) |
+| Internal documents (Example Bank) | **Synthetic**: five short documents in `internal_docs/`, written for the permissions demo |
 | Entitlements | **Synthetic** |
 | Test fixtures in `tests/fixtures/` | **Abridged** eCFR-shaped XML, not authoritative text |
 

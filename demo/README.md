@@ -11,9 +11,11 @@ python -m demo.run_demo          # four questions through the same service the A
 python -m api                    # UI at http://127.0.0.1:8000, API at POST /api/ask
 ```
 
-With `ANTHROPIC_API_KEY` set, Claude (`claude-opus-5-5`) writes the answers. Without one, the service
-runs in **extractive mode**: it quotes the best retrieved passages with their citations and abstains when
-the top reranker score is low. Set `REGINTEL_ANSWERER=claude|extractive` to force a mode.
+With `ANTHROPIC_API_KEY` set, Claude (`claude-opus-5-5`) writes the answers; with `GEMINI_API_KEY` set,
+Google Gemini does. Without either, the service runs in **extractive mode**: it quotes the best retrieved
+passages with their citations and abstains when the top reranker score is low. Set
+`REGINTEL_ANSWERER=claude|gemini|extractive` to force a mode. If the LLM call fails, the answer falls back to
+extractive mode and says so.
 
 ```powershell
 curl -s -X POST http://127.0.0.1:8000/api/ask -H "Content-Type: application/json" `
@@ -51,6 +53,16 @@ Q (2024-06-01): What is the standard maximum deposit insurance amount per deposi
   ABSTAINED: No passage in Regulations Z, B or E in force on that date matches the question closely enough
   to answer it.
 ```
+
+`python -m demo.run_demo` now has two sections. **Version awareness**: the questions below. **Permissions**:
+the same question as different roles, e.g. the Loan Estimate question as `public` (Regulation Z only) and as
+`analyst` (also Example Bank's internal 2-day procedure), and the fair lending question as `analyst` (public
+text only) and `compliance_reviewer` (also the restricted review memo). Example Bank documents are synthetic.
+
+Each answer says what is **in effect on the date** (cited [S#]), what the rule **was before** (cited [P#],
+earlier versions of the same provisions), and when each cited provision changed, including after the date
+asked about. On 2019-06-01 the QM answer warns that 1026.43(e)(2)(vi) changed on 2021-03-01; on 2023-06-01 it
+shows the pre-2021 text of 1026.43(e)(2)(v)(A) as "previously". The output above predates that addition.
 
 1. **Cited answer.** The Loan Estimate rule, cited to 1026.19(e)(1)(iii)(A) with a point-in-time eCFR link.
 2. **Same question, two dates.** In 2019 the general QM definition had a 43 percent DTI cap; on 2023-06-01
