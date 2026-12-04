@@ -447,12 +447,19 @@ def test_phrase_lookup_never_adds_text_the_role_may_not_read(corpus):
 
 
 def test_out_of_corpus_lookup_adds_nothing_and_stays_abstained(corpus):
-    w = _AsksFor(["12 CFR 330.1"], "330")
+    w = _AsksFor(["1026.999(z)"], "330")
     svc = AnswerService(_MissFirst(corpus), w, k=8)
     svc.retriever.search = lambda q, flt, k=10: []  # nothing anywhere for this question
     out = svc.ask("deposit insurance limit", date(2024, 6, 1))
-    assert out.abstained and out.corrective == {"lookups": ["12 CFR 330.1"], "added": [], "answered": False}
+    assert out.abstained and out.corrective == {"lookups": ["1026.999(z)"], "added": [], "answered": False}
     assert len(w.calls) == 1  # no second writer call when nothing was added
+
+
+def test_a_lookup_for_another_law_never_runs(corpus):
+    """'12 CFR 330.1' (FDIC) can only find passages that mention it in passing: no corrective pass."""
+    w = _AsksFor(["12 CFR 330.1", "FDIC insurance limit"], "330")
+    out = AnswerService(_MissFirst(corpus), w, k=8).ask("deposit insurance limit", date(2024, 6, 1))
+    assert out.abstained and out.corrective == {} and len(w.calls) == 1
 
 
 def test_extractive_mode_never_triggers_a_second_pass(corpus):

@@ -67,8 +67,9 @@ def default_service() -> AnswerService:
     from answer.gemini import GeminiAnswerer, GeminiExplainer, GeminiVerifier, gemini_key
     from answer.verify import ClaudeVerifier
 
-    # REGINTEL_ANSWERER: claude | gemini | extractive | auto (Claude if an Anthropic key is set, else Gemini if a
-    # Gemini key is set, else no LLM). Whichever LLM is used, a failure falls back to no-LLM with a notice.
+    # REGINTEL_ANSWERER: claude | gemini | ollama | extractive | auto (Claude if an Anthropic key is set, else Gemini
+    # if a Gemini key is set, else no LLM; auto never picks Ollama). Whichever LLM is used, a failure falls back
+    # to no-LLM with a notice.
     want = os.environ.get("REGINTEL_ANSWERER", "auto")
     if want == "claude" or (want == "auto" and has_claude_credentials()):
         model = os.environ.get("REGINTEL_MODEL", "claude-opus-5-5")
@@ -78,6 +79,10 @@ def default_service() -> AnswerService:
         answerer = GeminiAnswerer()
         explainer = GeminiExplainer(models=answerer.models)  # one shared list: a working model moves up for both
         verifier = GeminiVerifier(models=answerer.models)
+    elif want == "ollama":  # a local model; never chosen by auto
+        from answer.ollama import OllamaAnswerer, OllamaExplainer, OllamaVerifier
+
+        answerer, explainer, verifier = OllamaAnswerer(), OllamaExplainer(), OllamaVerifier()
     else:
         answerer, explainer = ExtractiveAnswerer(min_score=EXTRACTIVE_MIN_SCORE), ContextExplainer()
         verifier = None  # extractive answers are verbatim quotes

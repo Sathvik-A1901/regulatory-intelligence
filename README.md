@@ -75,7 +75,9 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 | Citation recall / precision | 0.775 / 0.475 (extractive baseline: 0.500 / 0.256) |
 | Reranking latency, CPU → GPU | 2,282 → 139 ms per query, identical rankings |
 
-Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
+Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). They were measured before the out-of-scope fix below; a full re-run is pending Gemini quota. Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
+
+**Local models, no API key.** The same pipeline runs on a local model through Ollama, but small models are not good enough to write and check these answers. llama3 (8B) declined 21 of 43 answerable questions and had faithfulness 0.468 ([report](reports/answer_eval_ollama_llama3.md)). llama3.2 (3B) declined 40 of 41, marking almost every question as outside the three regulations ([report](reports/answer_eval_ollama_llama3.2.md)). The checks still did their job: unsupported sentences were removed rather than shown.
 
 The first row is the case for version-aware retrieval. Without the date filter, about **one result in five** is text that was no longer the law on the date asked.
 
@@ -84,6 +86,7 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 - **Filter before ranking, not after.** Post-filtering leaks: the model may already have seen the text, and ranking is shaped by documents the user can't read. Here, excluded chunks never compete for a rank. Each retrieval stage re-checks the filter as defence in depth.
 - **Earlier versions are evidence of history, never of the current rule.** The writer may cite them only in "previously", and the check enforces it.
 - **Internal documents are policy, not law.** Both the writer and the checker are told so. The answer says "Example Bank's procedure…" and keeps it apart from the regulation.
+- **Text in the corpus is not always a rule of the corpus.** Commentary quotes sample disclosure wording ("your funds are insured up to $250,000 by the FDIC") and describes other laws ("Regulation C … requires creditors to report…"). Those passages are marked for the writer. Questions about another law are declined without a second retrieval pass. An answer whose every figure comes only from quoted sample wording is withheld.
 - **A citation check is not enough.** A citation can point to a real, retrieved passage that does not say what the sentence claims. That is why each sentence is checked against its own passages.
 - **Fail visibly, not silently.** If the LLM is unavailable, the answer comes from extractive mode, with a notice. If the checker is unavailable, the answer is marked "Not verified".
 - **Only verified questions count.** Golden items start as drafts and are scored only after their citation is confirmed in the eCFR text on their date. No headline number is published from drafts.
@@ -91,7 +94,7 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 ## Limits and next steps
 
 - **The golden set is small (49).** The target is around 200, with more as-of pairs and abstentions.
-- **Out-of-scope questions can slip through.** Two of six should-abstain questions were answered from passing mentions: deposit insurance ($250,000, from a sample disclosure in Reg E commentary) and HMDA reporting (from Reg B commentary on Regulation C). The writer needs to be told that sample disclosures and cross-references are not rules.
+- **Out-of-scope questions used to slip through.** Deposit insurance was answered "$250,000" from a sample disclosure in Reg E commentary. HMDA reporting was answered from Reg B commentary that describes Regulation C. Both are now marked and declined. In a repeated test (15 scope-sensitive questions, 3 asks each), out-of-scope questions were declined 16 of 16 times, up from 14 of 18. Answerable questions were wrongly declined 4 of 26 times, down from 7 of 27. The flags are pattern-based, so new phrasings can still get through.
 - **The checker is a model, so it varies.** It used to reject correct sentences whose paragraph names a form only by cross-reference ("the disclosures required under paragraph (f)(1)(i)" instead of "Closing Disclosure"). It now sees each passage's headings and the forms that part of the section refers to. That took the correct rule from 4/5 to 5/5 accepted in repeated live checks, while both misattributions stayed rejected 0/5. Across the eval, removals fell from 15 to 7, most of them fair. Results are single runs with a varying writer. Next: one writer retry using the checker's reasons.
 - **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract. BM25 term statistics include restricted documents, a known side channel.
 - **Not built yet:** a red-team suite for permissions (target: zero leaks) and an MCP server.
@@ -118,7 +121,7 @@ pip install -e ".[dev,api,retrieval]"
 python -m api            # UI at http://127.0.0.1:8000  ·  POST /api/ask {"question", "as_of", "role"}
 ```
 
-To use an LLM, put `GEMINI_API_KEY=...` or `ANTHROPIC_API_KEY=...` in a local `.env` file. It is git-ignored; see `.env.example`. `REGINTEL_ANSWERER=claude|gemini|extractive` forces a writer. The UI's example buttons run the demos above. `python -m demo.run_demo` runs them from the terminal.
+To use an LLM, put `GEMINI_API_KEY=...` or `ANTHROPIC_API_KEY=...` in a local `.env` file. It is git-ignored; see `.env.example`. `REGINTEL_ANSWERER=claude|gemini|ollama|extractive` forces a writer. `ollama` runs a local model (`ollama pull llama3`, then `REGINTEL_OLLAMA_MODEL=llama3`), with no key and no quota, but weaker answers. The UI's example buttons run the demos above. `python -m demo.run_demo` runs them from the terminal.
 
 <details>
 <summary>Ingestion, evaluation and audit commands</summary>
@@ -134,6 +137,7 @@ python -m ingest.flow --offline                       # rebuild from the local c
 python -m evals.parse_audit --fail-on-new             # parse-quality audit -> reports/parse_quality.md
 python -m evals.run_suite --ablation                  # every retriever variant -> reports/retrieval_ablation.md
 python -m evals.answer_eval --answerer gemini         # answer-level eval -> reports/answer_eval_gemini.md
+python -m evals.answer_eval --answerer ollama         # the same eval on a local model (REGINTEL_OLLAMA_MODEL)
 python -m evals.check_golden --worksheet              # golden-set screen -> reports/golden_worksheet.md
 python -m evals.bench_rerank --all                    # CPU vs GPU reranking
 ```
@@ -149,7 +153,8 @@ CI (`.github/workflows/evals.yml`) runs lint, the test suite, an ingestion audit
 ingest/          eCFR + Federal Register clients, CFR paragraph parser, versioned chunker
 retrieval/       entitlements.py (the only place a filter is built), bm25, dense, hybrid, rerank, expand
 answer/          pipeline.py (retrieve → write → check), verify.py (sentence check),
-                 llm.py / gemini.py (writers), explain.py (summary), internal_docs.py
+                 llm.py / gemini.py / ollama.py (writers), scope.py (sample wording, other laws),
+                 explain.py (summary), internal_docs.py
 api/             FastAPI service and the single-page UI (api/static/index.html)
 evals/           golden set (golden/), retrieval and answer evals, parse audit, golden-set checks
 reports/         generated eval and audit reports

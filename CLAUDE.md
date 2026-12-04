@@ -354,6 +354,40 @@ LLM for later phases: Anthropic API (not used yet).
   "previously" history, conditional deadline stated as general, rescission events not in the cited chunk);
   borderline: the high-cost APR thresholds. Single runs with a varying writer.
 
+## Out-of-scope answers from sample wording and mentions of other laws (2026-12-04)
+- Cases: oos-deposit-insurance answered "$250,000" from Reg E Comment 18(b)(4)(iii)-1.i (XYZ Bank "may disclose"
+  a quoted FDIC statement), reached through the corrective pass ("FDIC insurance limit" lookup); oos-hmda-reporting
+  answered from Reg B Comments 5(a)(2)-2 / 13(b)-5, which describe what Regulation C requires.
+- answer/scope.py: sample_wording(text) = "may/could/might disclose|state|read|use the following", "sample/model
+  form|clause|..." AND a quoted run of 30+ chars (54 in-force chunks; most also state a rule: "must disclose ...
+  for example, the disclosure might read '...'"). other_laws(text) = 12/17 CFR parts outside 1026/1002/1005,
+  "Regulation X" other than Z/B/E, HMDA/RESPA/FDIC/NCUA/SEC names (89 chunks; 1005.11(c)(2)(i)(B), a golden
+  citation, names Regulation T, so this is a note, never a filter). rests_on_sample_text(answer, passages): every
+  figure in the answer appears only inside quoted text.
+- SourceText.sample / .other_law (set in AnswerService.source). Writer prompt: CONTAINS SAMPLE WORDING (quoted
+  text is not a rule, the rest is) and MENTIONS OTHER LAW marks; questions about another law -> abstain with new
+  Draft/DRAFT_SCHEMA field outside_scope. Pipeline: lookups naming another law are dropped; no corrective pass when
+  outside_scope; after the checks, an answer whose citations are all sample passages and whose figures all come
+  from quoted sample text is withheld. Checker sees MENTIONS OTHER LAW (a mention does not support what that law
+  requires) but NOT the sample mark: with it, the checker twice rejected the ARM notice rule (Comment
+  19(b)(2)(xi)-1 states the 60-120 day rule, then quotes how it "might state" it).
+- Repeat test (15 scope-sensitive items x 3 asks, gemini-3.1-flash-lite, ca4ec5c vs this change, same data):
+  should-abstain declined 14/18 -> 16/16 (2 errors; deposit insurance 2/3 -> 3/3, HMDA 0/3 -> 2/2); the 9
+  answerable items that had abstained in some run declined 7/27 -> 4/26. tests/test_scope.py (7), plus
+  test_a_lookup_for_another_law_never_runs in test_answer_e2e.py.
+
+## Local models through Ollama (2026-12-04)
+- answer/ollama.py: OllamaAnswerer / OllamaVerifier / OllamaExplainer, same prompts and schemas as Gemini; POST
+  /api/chat with format=<schema>, stream false, temperature 0, num_ctx 16384 (the default context cuts off the
+  prompt). OLLAMA_HOST, REGINTEL_OLLAMA_MODEL (default llama3.2). Connection error / timeout (300 s) / 404 (model
+  not pulled) / other HTTP -> WriterUnavailable. REGINTEL_ANSWERER=ollama only (auto never picks it);
+  evals.answer_eval --answerer ollama. tests/test_ollama.py (MockTransport, no server).
+- Full eval, RTX 4060 laptop: llama3.2 (3B) declined 40/41 answerable (sets outside_scope=true with a reason like
+  "Regulation B" for plain Reg Z questions), faithfulness 0.059. llama3 (8B) declined 21/43, faithfulness 0.468,
+  abstained 3/5 when it should, 33 statements removed. Reports: reports/answer_eval_ollama_{llama3.2,llama3}.md.
+  Not comparable to Gemini; README keeps the Gemini run-3 numbers (before the scope fix). The full Gemini re-run
+  after the scope fix stopped on quota (2026-12-04) and is still to do.
+
 ## Answer-side retrieval fixes: siblings + corrective pass (2026-12-03)
 - Trigger: "when must a consumer receive closing disclosure" abstained (Gemini, public, 2026-12-03): retrieval
   had 1026.19(f)(1)(ii)(B) (timeshare) and (f)(2) but not (f)(1)(ii)(A), the general three-day rule (the known

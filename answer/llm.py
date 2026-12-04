@@ -33,6 +33,8 @@ class SourceText:
     access_class: str = "public"  # public regulation text, or an internal document's class
     context: str = ""  # heading path: section > paragraph headings ("... > (f)(1)(ii) Timing > (A) In general")
     aliases: list[str] = field(default_factory=list)  # forms this part refers to: ['Closing Disclosure']
+    sample: bool = False  # quotes sample wording ("XYZ Bank may disclose: '...insured up to $250,000...'")
+    other_law: list[str] = field(default_factory=list)  # other laws it names: ['Regulation C', '12 CFR part 1003']
 
 
 @dataclass
@@ -42,6 +44,7 @@ class Draft:
     previously: str = ""  # what the rule was before, citing P# ids
     previous_citations: list[str] = field(default_factory=list)
     lookups: list[str] = field(default_factory=list)  # when abstaining: citations / phrases that would find more
+    outside_scope: bool = False  # the question is about another law (HMDA, FDIC insurance, ...): no lookups
     abstain: bool = False
     abstain_reason: str = ""
     model: str = ""
@@ -116,6 +119,13 @@ not bear on the question. Never present an earlier version as the current rule.
 about law outside these three regulations, or when the rule asked about was not in force on the as-of date. \
 In `abstain_reason`, say plainly what is missing (for example, which regulation or CFR part the question \
 needs), without answering from memory.
+- A question about what another law requires (for example HMDA / Regulation C, RESPA / Regulation X, FDIC \
+deposit insurance, NCUA or SEC rules) is outside these regulations even when a passage mentions that law: \
+abstain and set `outside_scope` = true. Passages marked MENTIONS OTHER LAW say what Regulation Z, B or E \
+requires in connection with that law; use them only for that.
+- Passages marked CONTAINS SAMPLE WORDING quote how a disclosure may be phrased. The rest of such a passage is \
+a normal source, but never state something that appears only inside the quoted sample (an amount, a coverage \
+limit, a promise to the consumer) as a rule.
 - `lookups`: only when you abstain because a passage of Regulation Z, B or E seems to be missing from what you \
 were given, list up to three things that would find it: exact citations (for example "1026.19(f)(1)(ii)(A)") \
 or short search phrases in the regulation's own wording. They are used to retrieve more passages, which you \
@@ -135,9 +145,10 @@ DRAFT_SCHEMA = {
         "previously": {"type": "string"},
         "previous_citations": {"type": "array", "items": {"type": "string"}},
         "lookups": {"type": "array", "items": {"type": "string"}},
+        "outside_scope": {"type": "boolean"},
     },
     "required": ["abstain", "abstain_reason", "answer", "citations", "previously", "previous_citations",
-                 "lookups"],
+                 "lookups", "outside_scope"],
     "additionalProperties": False,
 }
 
@@ -150,6 +161,11 @@ def render_sources(sources: list[SourceText]) -> str:
         if s.access_class != "public":
             what += f"INTERNAL DOCUMENT, {s.access_class}; "
         also = f"\nForms this part of the section refers to: {', '.join(s.aliases)}." if s.aliases else ""
+        if s.sample:
+            also += ("\nCONTAINS SAMPLE WORDING: the text in quotation marks shows how a disclosure may be phrased "
+                     "and is not a rule; the rest of the passage is.")
+        if s.other_law:
+            also += f"\nMENTIONS OTHER LAW: {', '.join(s.other_law)} (not part of Regulations Z, B or E)."
         out.append(f"[{s.id}] {s.citation} ({what}{s.heading}; in force {s.valid_from.isoformat()} to {until})"
                    f"{also}\n{s.text}")
     return "\n\n".join(out)
@@ -183,6 +199,7 @@ def draft_from(data: dict, model: str, stop_reason: str) -> Draft:
     return Draft(answer=data.get("answer", ""), citations=list(data.get("citations", [])),
                  previously=data.get("previously", ""), previous_citations=list(data.get("previous_citations", [])),
                  lookups=[x for x in data.get("lookups", []) if isinstance(x, str) and x.strip()][:3],
+                 outside_scope=bool(data.get("outside_scope", False)),
                  abstain=bool(data.get("abstain", False)), abstain_reason=data.get("abstain_reason", ""),
                  model=model, stop_reason=stop_reason)
 

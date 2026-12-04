@@ -3,6 +3,7 @@
     python -m evals.answer_eval                          # extractive writer (no API key needed)
     python -m evals.answer_eval --answerer claude        # Claude writes the answers (billed; needs a key)
     python -m evals.answer_eval --answerer gemini        # Gemini writes and checks the answers (GEMINI_API_KEY)
+    python -m evals.answer_eval --answerer ollama        # a local model through Ollama (REGINTEL_OLLAMA_MODEL)
     python -m evals.answer_eval --calibrate              # set the extractive abstention threshold on dev
 
 Metrics, per split (dev / test) and overall:
@@ -142,7 +143,7 @@ def markdown(title, res_all, by_split, answerer_mode, n_chunks) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--answerer", choices=["extractive", "claude", "gemini"], default="extractive")
+    ap.add_argument("--answerer", choices=["extractive", "claude", "gemini", "ollama"], default="extractive")
     ap.add_argument("--model", default="claude-opus-5-5", help="Claude model (Gemini: REGINTEL_GEMINI_MODEL)")
     ap.add_argument("--no-verify", action="store_true", help="Skip the sentence-level grounding check")
     ap.add_argument("--pause", type=float, default=0.0, help="Seconds between questions (rate limits)")
@@ -173,6 +174,10 @@ def main(argv=None) -> int:
 
         svc.answerer = GeminiAnswerer()
         svc.verifier = GeminiVerifier(models=svc.answerer.models)
+    elif args.answerer == "ollama":
+        from answer.ollama import OllamaAnswerer, OllamaVerifier
+
+        svc.answerer, svc.verifier = OllamaAnswerer(), OllamaVerifier()
     else:
         svc.answerer = ExtractiveAnswerer(min_score=threshold)
     if args.no_verify:
@@ -185,7 +190,9 @@ def main(argv=None) -> int:
     res = score(items, answers)
     by_split = {s: summary([r for r in res["rows"] if r["split"] == s]) for s in ("dev", "test")}
     title = svc.answerer.mode + (f", abstain below top score {threshold:.3f}" if args.answerer == "extractive" else "")
-    out = args.out or ROOT / "reports" / f"answer_eval_{args.answerer}.md"
+    if args.answerer == "ollama":
+        title += f" ({svc.answerer.model}, local)"
+    out = (args.out or ROOT / "reports" / f"answer_eval_{args.answerer}.md").resolve()
     dump = ROOT / "evals" / "results" / f"answer_eval_{args.answerer}.json"  # gitignored: full answers, for review
     dump.parent.mkdir(parents=True, exist_ok=True)
     dump.write_text(json.dumps([a.to_dict() if a else None for a in answers], indent=1, default=str), encoding="utf-8")

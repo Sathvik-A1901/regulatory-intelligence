@@ -100,6 +100,8 @@ the passage. Regulation text refers to forms by cross-reference ("the disclosure
 (f)(1)(i)"); when the passage refers to one named form, a statement that uses the form's name instead is \
 supported. A paragraph headed "In general" \
 states the general rule; one headed for a special case (corrections, timeshares, ...) does not.
+- A passage marked MENTIONS OTHER LAW does not support a statement of what that other law requires; it \
+supports only what this regulation says in connection with it.
 - Judge the facts, not the wording: a plain-language paraphrase of the passage ("lender" for "creditor", \
 "must receive" for "shall ensure that the consumer receives") is supported if it states the same rule.
 - Passages marked INTERNAL DOCUMENT are the institution's own policy; a statement about that policy can be \
@@ -151,6 +153,8 @@ def _about(p: dict) -> str:
         out += f"\n      headings: {p['context']}"
     if p.get("aliases"):
         out += f"\n      forms this part of the section refers to: {', '.join(p['aliases'])}"
+    if p.get("other_law"):
+        out += f"\n      MENTIONS OTHER LAW: {', '.join(p['other_law'])}"
     return out + ("\n      text" if out else "")
 
 

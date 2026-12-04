@@ -19,6 +19,7 @@ from datetime import date
 
 from answer.explain import Explainer, Summary
 from answer.llm import Answerer, Draft, SourceText, WriterUnavailable, split_grouped
+from answer.scope import other_laws, rests_on_sample_text, sample_wording
 from answer.verify import Verification, Verifier, apply_verdicts, items_for
 from evals.check_golden import ecfr_url
 from retrieval.bm25 import Hit
@@ -157,7 +158,8 @@ class AnswerService:
         kw.setdefault("heading", c.section_heading or c.context)
         return SourceText(id=sid, citation=c.citation, part=c.part, valid_from=c.valid_from, valid_to=c.valid_to,
                           text=c.text, score=score, access_class=c.access_class.value, context=c.context,
-                          aliases=self.aliases.get(c.chunk_id, []), **kw)
+                          aliases=self.aliases.get(c.chunk_id, []), sample=sample_wording(c.text),
+                          other_law=other_laws(c.text), **kw)
 
     def sources(self, question: str, as_of: date, role: str) -> list[SourceText]:
         hits = self.retriever.search(question, build_filter(role, as_of, self.policy), k=self.k)
@@ -272,11 +274,14 @@ class AnswerService:
             writer = self.fallback_answerer
             draft = writer.draft(question, as_of, sources, history)
         corrective = {}
-        if draft.abstain and draft.lookups:
+        # A lookup for another law ('12 CFR 701.21', 'FDIC insurance limit') can only find passages that mention it
+        # in passing; the second pass then answered deposit insurance from a Reg E sample disclosure.
+        lookups = [x for x in draft.lookups if not other_laws(x)]
+        if draft.abstain and lookups and not draft.outside_scope:
             # Corrective pass: the writer said what was missing. Fetch it through the same filter (date + role),
             # add it as new S# passages, and ask once more. The answer must still cite what it was sent.
-            added = self.lookup(draft.lookups, flt, sources, sections)
-            corrective = {"lookups": draft.lookups, "added": [s.citation for s in added], "answered": False}
+            added = self.lookup(lookups, flt, sources, sections)
+            corrective = {"lookups": lookups, "added": [s.citation for s in added], "answered": False}
             if added:
                 sources = sources + added
                 history = self.history(sources, sections, hflt)
@@ -287,11 +292,20 @@ class AnswerService:
                 if second is not None and not second.abstain:
                     draft, corrective["answered"] = second, True
         out = check(question, as_of, role, writer.mode, draft, sources, history)
+        by_id = {s.id: s for s in sources}
         out.notice = notice
         out.access = access
         out.corrective = corrective
         if not out.abstained:
             self._verify(out, question, writer, sources, history)
+        cited = [by_id[c.id] for c in out.citations]
+        if (not out.abstained and cited and all(s.sample for s in cited)
+                and rests_on_sample_text(out.answer, [s.text for s in cited])):
+            # Every figure in the answer comes from quoted sample wording ("insured up to $250,000"): an example of
+            # how a disclosure may be phrased, never the rule asked about.
+            out.abstained, out.answer, out.citations, out.previously, out.previous_citations = True, "", [], "", []
+            out.abstain_reason = ("The only support was sample disclosure wording in an example, which shows how a "
+                                  "disclosure may be phrased, not a rule of Regulation Z, B or E.")
         if not out.abstained:
             cited = {c.id for c in out.citations}
             out.timeline = [self._timeline(s, sections[s.id], as_of, hflt, history) for s in sources if s.id in cited]
@@ -318,7 +332,8 @@ class AnswerService:
         passages = {s.id: {"id": s.id, "citation": s.citation, "text": s.text,
                            "internal": s.access_class != "public", "valid_from": s.valid_from.isoformat(),
                            "valid_to": s.valid_to.isoformat() if s.valid_to else None,
-                           "context": s.context, "aliases": s.aliases}
+                           "context": s.context, "aliases": s.aliases, "sample": s.sample,
+                           "other_law": s.other_law}
                     for s in [*sources, *history]}
         items = items_for(out.answer, out.previously, passages, [c.id for c in out.citations],
                           [c.id for c in out.previous_citations])
