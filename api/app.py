@@ -64,7 +64,8 @@ def default_service() -> AnswerService:
     # supervisory): one index, so the entitlement filter decides what each role can retrieve.
     chunks = load_chunks(ROOT / "data" / "processed" / "chunks.jsonl") + load_internal_docs()
     retriever = Factory(chunks, None, None).build("hybrid+rerank")
-    from answer.gemini import GeminiAnswerer, GeminiExplainer, gemini_key
+    from answer.gemini import GeminiAnswerer, GeminiExplainer, GeminiVerifier, gemini_key
+    from answer.verify import ClaudeVerifier
 
     # REGINTEL_ANSWERER: claude | gemini | extractive | auto (Claude if an Anthropic key is set, else Gemini if a
     # Gemini key is set, else no LLM). Whichever LLM is used, a failure falls back to no-LLM with a notice.
@@ -72,14 +73,17 @@ def default_service() -> AnswerService:
     if want == "claude" or (want == "auto" and has_claude_credentials()):
         model = os.environ.get("REGINTEL_MODEL", "claude-opus-5-5")
         answerer, explainer = ClaudeAnswerer(model=model), ClaudeExplainer(model=model)
+        verifier = ClaudeVerifier(model=model)
     elif want == "gemini" or (want == "auto" and gemini_key()):
         answerer = GeminiAnswerer()
         explainer = GeminiExplainer(models=answerer.models)  # one shared list: a working model moves up for both
+        verifier = GeminiVerifier(models=answerer.models)
     else:
         answerer, explainer = ExtractiveAnswerer(min_score=EXTRACTIVE_MIN_SCORE), ContextExplainer()
+        verifier = None  # extractive answers are verbatim quotes
     svc = AnswerService(retriever, answerer, chunks=chunks, explainer=explainer,
                         fallback_answerer=ExtractiveAnswerer(min_score=EXTRACTIVE_MIN_SCORE),
-                        fallback_explainer=ContextExplainer())
+                        fallback_explainer=ContextExplainer(), verifier=verifier)
     svc.n_chunks = len(chunks)
     svc.class_counts = {}
     for c in chunks:

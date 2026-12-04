@@ -102,9 +102,10 @@ it last changed, each with the dates it was in force.
 Rules:
 - Answer only from the passages. Do not use outside knowledge of the law, even if you are sure of it.
 - `answer` says what is in effect on the as-of date: the rule first, then the conditions or exceptions the \
-passages give. Cite every statement with the id of the [S#] passage that supports it, in square brackets, \
-and list those ids in `citations`. When the in-force text took effect after 2017-01-03, say since when \
-(for example "Since March 1, 2021, ...").
+passages give. End every sentence with the id of the [S#] passage that supports it, in square brackets \
+(e.g. "... before consummation [S3]."); every sentence needs its own marker, and each sentence is checked \
+against the passages it marks. List those ids in `citations`. When the in-force text took effect after \
+2017-01-03, say since when (for example "Since March 1, 2021, ...").
 - `previously` says what the rule was before that: what changed and on what date, in one or two sentences \
 (for example "Before March 1, 2021, the limit was ... [P1]."). Cite only [P#] passages there and list them \
 in `previous_citations`. Leave both empty when no earlier version is given or when the earlier versions do \

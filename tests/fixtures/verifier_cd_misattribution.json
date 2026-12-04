@@ -1,0 +1,43 @@
+{
+ "question": "when must a consumer receive closing disclosure",
+ "as_of": "2026-12-03",
+ "model": "gemini-3.1-flash-lite",
+ "passages": {
+  "S8": {
+   "id": "S8",
+   "citation": "1026.19(f)(2)(ii)",
+   "text": "If one of the following disclosures provided under paragraph (f)(1)(i) of this section becomes inaccurate in the following manner before consummation, the creditor shall ensure that the consumer receives corrected disclosures containing all changed terms in accordance with the requirements of paragraph (f)(1)(ii)(A) of this section:",
+   "internal": false
+  },
+  "S11": {
+   "id": "S11",
+   "citation": "1026.19(f)(1)(ii)(A)",
+   "text": "Except as provided in paragraphs (f)(1)(ii)(B), (f)(2)(i), (f)(2)(iii), (f)(2)(iv), and (f)(2)(v) of this section, the creditor shall ensure that the consumer receives the disclosures required under paragraph (f)(1)(i) of this section no later than three business days before consummation.",
+   "internal": false
+  },
+  "S6": {
+   "id": "S6",
+   "citation": "1026.19(f)(1)(ii)(B)",
+   "text": "For transactions secured by a consumer's interest in a timeshare plan described in 11 U.S.C. 101(53D), the creditor shall ensure that the consumer receives the disclosures required under paragraph (f)(1)(i) of this section no later than consummation.",
+   "internal": false
+  }
+ },
+ "answer": "The creditor must ensure the consumer receives the Closing Disclosure no later than three business days before consummation [S8]. The creditor must ensure the consumer receives the Closing Disclosure no later than three business days before consummation [S11]. For a timeshare, the consumer must receive it no later than consummation [S6].",
+ "verdicts": [
+  {
+   "index": 1,
+   "supported": false,
+   "reason": "The cited passage refers only to corrected disclosures for inaccurate terms, not the initial Closing Disclosure requirement."
+  },
+  {
+   "index": 2,
+   "supported": true,
+   "reason": "The cited passage explicitly states the three-business-day requirement for the disclosures required under paragraph (f)(1)(i)."
+  },
+  {
+   "index": 3,
+   "supported": true,
+   "reason": "The cited passage explicitly states that for transactions secured by a timeshare plan, the disclosure must be received no later than consummation."
+  }
+ ]
+}

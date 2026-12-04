@@ -217,7 +217,19 @@ const correctiveHtml = (a) => {
   const outcome = c.answered ? "then answered from them." : "still no answer.";
   return `<div class="note" style="background:var(--accent-soft);color:var(--accent)">Second retrieval pass: the first passages were not enough, so the writer asked for ${c.lookups.map((x) => `<code>${esc(x)}</code>`).join(", ")}; ${what}; ${outcome}</div>`;
 };
-const noticeHtml = (a) => (a.notice ? `<div class="note warn">${esc(a.notice)}</div>` : "") + correctiveHtml(a);
+const verifyHtml = (a) => {
+  const v = a.verification || {};
+  if (!v.status) return "";
+  if (v.status === "skipped") return "";
+  if (v.status === "unavailable") return `<div class="note warn">${esc(v.note)}</div>`;
+  const all = v.supported === v.checked;
+  const head = `Checked: ${v.supported} of ${v.checked} statement${v.checked === 1 ? "" : "s"} supported by the passages they cite`;
+  const removed = v.removed.length ? `<details><summary>${v.removed.length} removed as unsupported</summary><ul>${v.removed.map((r) =>
+      `<li>"${esc(r.sentence.replace(/\s*\[[SP]\d+\]/g, ""))}" <span class="src">(${esc(r.cited.join(", ") || "no citation")}: ${esc(r.reason)})</span></li>`).join("")}</ul></details>` : "";
+  const style = all ? "background:var(--now-soft);color:var(--now)" : "background:var(--warn-soft);color:var(--warn)";
+  return `<div class="note" style="${style}">${head}.${removed}</div>`;
+};
+const noticeHtml = (a) => (a.notice ? `<div class="note warn">${esc(a.notice)}</div>` : "") + correctiveHtml(a) + verifyHtml(a);
 
 function renderHtml(a) {
   const meta = `<div class="meta">${esc(a.mode)} · ${a.sources_considered} passages retrieved · ${Math.round(a.latency_ms)} ms</div>`;

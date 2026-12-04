@@ -306,6 +306,39 @@ LLM for later phases: Anthropic API (not used yet).
   (3) tests: history_filter keeps entitlements and logs purpose "history"; a restricted parent is never offered
   to public but is to compliance_reviewer. 159 tests.
 
+## Sentence-level grounding check (2026-12-03)
+- answer/verify.py: split_sentences (markers stay with their sentence; e.g./U.S. etc. not boundaries),
+  items_for (each sentence of answer + previously with only the passages it cites), one batched judge call
+  (VERIFY_SYSTEM: supported only if the cited passages alone state or directly imply every fact; a general rule
+  attributed to a special-case passage is unsupported; uncited = unsupported), apply_verdicts. ClaudeVerifier;
+  GeminiVerifier in answer/gemini.py (shares the model list). AnswerService(verifier=...) runs it after check()
+  and the corrective pass, before timeline/summary; removes unsupported sentences and their citations;
+  nothing left -> abstain; verifier failure -> answer kept, verification.status "unavailable"; extractive ->
+  "skipped". Answer.verification {mode, checked, supported, removed[], verdicts[], status, note}; UI note
+  "Checked: X of Y statements supported ..." with the removed sentences and reasons.
+- Live check (gemini-3.1-flash-lite): the 2026-12-03 misattribution (three-day rule cited to 1026.19(f)(2)(ii))
+  judged unsupported ("refers only to corrected disclosures"); same claim cited to (f)(1)(ii)(A) supported.
+  Recorded as tests/fixtures/verifier_cd_misattribution.json and replayed through GeminiVerifier in CI.
+- evals.answer_eval: --answerer gemini, verifier on by default (--no-verify), faithfulness (supported / checked
+  statements), statements removed, answered after corrective pass, errors (no fallback in the eval; rate-limit
+  retries), full answers dumped to evals/results/answer_eval_<answerer>.json (gitignored).
+- First answer-level numbers (Gemini gemini-3.1-flash-lite, 49 verified items, reports/answer_eval_gemini.md):
+  run 1 faithfulness 0.637, false abstentions 11/43 -- mostly the checker's fault: the writer listed citations
+  without inline markers (unmarked sentence = unsupported) and the checker could not see passage dates. Fixed:
+  unmarked sentences are checked against the answer's own citation list (inferred=True), passages carry their
+  in-force dates, the writer prompt asks for a marker on every sentence. Run 2: faithfulness 0.871 (dev 0.900,
+  test 0.826), false abstentions 3/43, abstention accuracy 0.898, citation precision 0.472 / recall 0.700,
+  answer-point coverage 0.726, 15 statements removed, 7 answered after the corrective pass, 0 errors.
+  Extractive baseline unchanged (abstention 0.898, precision 0.256, recall 0.500, coverage 0.652).
+- Real catches in run 2: invented "previously" dates, "only if voluntary" (there are three conditions). Some
+  checker strictness remains (e.g. the TILA private-education-loan exception). split_sentences now folds stray
+  ', [S3].' fragments into the previous sentence.
+- Open: 2 of 6 abstention items were answered: oos-deposit-insurance ($250,000 quoted from the Reg E prepaid
+  sample disclosure, Comment 18(b)(4)(iii)-1.i) and oos-hmda-reporting (Reg B commentary on Regulation C). Corpus
+  text mentions them in passing; revisit those golden items or tell the writer that sample disclosures are not
+  rules. Writer output varies run to run: once the checker removed a mis-cited three-day rule and left an
+  answer correct but incomplete. Next: one writer retry with the checker's reasons when statements are removed.
+
 ## Answer-side retrieval fixes: siblings + corrective pass (2026-12-03)
 - Trigger: "when must a consumer receive closing disclosure" abstained (Gemini, public, 2026-12-03): retrieval
   had 1026.19(f)(1)(ii)(B) (timeshare) and (f)(2) but not (f)(1)(ii)(A), the general three-day rule (the known

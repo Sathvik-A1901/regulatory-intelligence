@@ -131,6 +131,16 @@ class GeminiAnswerer(_Gemini):
         return draft_from(data, self.model, finish)
 
 
+class GeminiVerifier(_Gemini):
+    mode = "gemini"
+
+    def judge(self, question: str, items: list[dict]) -> list[dict]:
+        from answer.verify import VERIFY_SCHEMA, VERIFY_SYSTEM, verify_prompt
+
+        data, _ = self.generate(VERIFY_SYSTEM, verify_prompt(question, items), VERIFY_SCHEMA)
+        return (data or {}).get("verdicts", [])
+
+
 class GeminiExplainer(_Gemini):
     mode = "gemini"
 

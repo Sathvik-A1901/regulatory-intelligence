@@ -19,6 +19,7 @@ from datetime import date
 
 from answer.explain import Explainer, Summary
 from answer.llm import Answerer, Draft, SourceText, WriterUnavailable, split_grouped
+from answer.verify import Verification, Verifier, apply_verdicts, items_for
 from evals.check_golden import ecfr_url
 from retrieval.bm25 import Hit
 from retrieval.entitlements import build_filter, history_filter
@@ -119,6 +120,7 @@ class Answer:
     model: str = ""
     notice: str = ""  # set when Claude was unavailable and the no-LLM fallback answered instead
     corrective: dict = field(default_factory=dict)  # second retrieval pass: lookups, passages added, answered
+    verification: dict = field(default_factory=dict)  # sentence-level grounding check (answer.verify)
     latency_ms: float = 0.0
 
     def to_dict(self) -> dict:
@@ -128,7 +130,7 @@ class Answer:
 class AnswerService:
     def __init__(self, retriever, answerer: Answerer, k: int = 8, policy=None, chunks=None,
                  explainer: Explainer | None = None, fallback_answerer: Answerer | None = None,
-                 fallback_explainer: Explainer | None = None):
+                 fallback_explainer: Explainer | None = None, verifier: Verifier | None = None):
         self.retriever = retriever
         self.answerer = answerer
         self.explainer = explainer
@@ -136,6 +138,7 @@ class AnswerService:
         # problem. The answer says so in `notice` and reports the mode that actually answered.
         self.fallback_answerer = fallback_answerer
         self.fallback_explainer = fallback_explainer
+        self.verifier = verifier  # checks each sentence against the passages it cites
         self.k = k
         self.policy = policy
         self.versions: dict[tuple[str, str, str], list] = defaultdict(list)  # (part, section, citation)
@@ -287,6 +290,8 @@ class AnswerService:
         out.access = access
         out.corrective = corrective
         if not out.abstained:
+            self._verify(out, question, writer, sources, history)
+        if not out.abstained:
             cited = {c.id for c in out.citations}
             out.timeline = [self._timeline(s, sections[s.id], as_of, hflt, history) for s in sources if s.id in cited]
             if self.explainer is not None:  # runs on the checked answer only, never on raw drafts
@@ -300,6 +305,42 @@ class AnswerService:
                     out.notice = out.notice or f"{who} unavailable ({exc.reason}); explanation without an LLM."
         out.latency_ms = round(1000 * (time.perf_counter() - t), 1)
         return out
+
+    def _verify(self, out: Answer, question: str, writer, sources: list[SourceText], history: list[SourceText]):
+        """Keep only sentences their cited passages support (answer.verify). Updates `out` in place."""
+        if self.verifier is None:
+            return
+        if writer.mode.startswith("extractive"):
+            out.verification = Verification(mode="-", status="skipped",
+                                            note="Extractive answers quote the passages verbatim.").to_dict()
+            return
+        passages = {s.id: {"id": s.id, "citation": s.citation, "text": s.text,
+                           "internal": s.access_class != "public", "valid_from": s.valid_from.isoformat(),
+                           "valid_to": s.valid_to.isoformat() if s.valid_to else None}
+                    for s in [*sources, *history]}
+        items = items_for(out.answer, out.previously, passages, [c.id for c in out.citations],
+                          [c.id for c in out.previous_citations])
+        try:
+            raw = self.verifier.judge(question, items)
+        except WriterUnavailable as exc:
+            out.verification = Verification(mode=self.verifier.mode, status="unavailable",
+                                             note=f"Not verified: {exc.reason}.").to_dict()
+            return
+        answer_text, previously, ver = apply_verdicts(items, raw, self.verifier.mode)
+        out.verification = ver.to_dict()
+        if ver.supported == ver.checked:
+            return
+        # Keep the citations of the sentences that passed (an unmarked sentence was checked against the
+        # answer's own citation list, so its kept citations come from the verdict, not from inline markers).
+        keep = {i for v in ver.verdicts if v.supported and v.part == "answer" for i in v.cited}
+        pkeep = {i for v in ver.verdicts if v.supported and v.part == "previously" for i in v.cited}
+        out.answer, out.citations = answer_text, [c for c in out.citations if c.id in keep]
+        out.previously, out.previous_citations = previously, [c for c in out.previous_citations if c.id in pkeep]
+        if not out.answer or not out.citations:
+            out.abstained, out.answer, out.citations = True, "", []
+            out.previously, out.previous_citations = "", []
+            out.abstain_reason = ("The draft answer's statements were not supported by the passages they cited, "
+                                  "so it was withheld.")
 
     def _timeline(self, s: SourceText, section: str, as_of: date, hflt, history: list[SourceText]) -> Timeline:
         offered = {(h.citation, h.valid_from): h.id for h in history if h.of == s.id}

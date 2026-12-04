@@ -77,12 +77,19 @@ fails (no credits, bad key, overload), the answer comes from the extractive mode
 writer runs, the first paragraph under the same parent as each hit is added (a rule and its exception are
 usually siblings, and search often finds only the exception); if the writer still abstains for a missing
 passage, it names citations or phrases to look up, and one corrective pass fetches them through the same
-date and role filter and asks again. Every citation must name a passage the
+date and role filter and asks again. Finally every sentence is **checked against the passages it cites**
+(one batched LLM call, `answer/verify.py`): a citation can name a retrieved passage that does not actually say
+what the sentence claims (seen live: the three-day Closing Disclosure rule cited to the corrections paragraph
+1026.19(f)(2)(ii)). Unsupported sentences are removed and listed with the reason; an answer with nothing
+supported left is withheld. Every citation must name a passage the
 writer was sent; an answer with none left is withheld. See [demo/README.md](demo/README.md).
 
 Answer-level eval (`python -m evals.answer_eval`): extractive mode only so far, since no API key was
 available: [reports/answer_eval_extractive.md](reports/answer_eval_extractive.md). The Claude run is
-`python -m evals.answer_eval --answerer claude` (49 billed requests).
+`python -m evals.answer_eval --answerer claude` (49 billed requests). With Gemini
+(`--answerer gemini`, [reports/answer_eval_gemini.md](reports/answer_eval_gemini.md), 2026-12-03): faithfulness
+0.871 (share of statements the cited passages support), abstention accuracy 0.898, citation recall 0.700,
+3 of 43 answerable questions declined. Diagnostic: 49 items are still too few to publish.
 
 ## Running it
 
