@@ -24,6 +24,7 @@ from evals.check_golden import ecfr_url
 from retrieval.bm25 import Hit
 from retrieval.entitlements import build_filter, history_filter
 from retrieval.expand import parent_citation
+from retrieval.indexing import alias_map
 
 CORPUS_START = date(2017, 1, 3)
 CITATION = re.compile(r"^10(26|02|05)\.\d+(\([0-9a-zA-Z]+\))*$")  # a CFR citation the writer asked to look up
@@ -142,17 +143,25 @@ class AnswerService:
         self.k = k
         self.policy = policy
         self.versions: dict[tuple[str, str, str], list] = defaultdict(list)  # (part, section, citation)
-        for c in chunks if chunks is not None else getattr(retriever, "chunks", []):
+        corpus = list(chunks if chunks is not None else getattr(retriever, "chunks", []))
+        for c in corpus:
             self.versions[(c.part, c.section, c.citation)].append(c)
+        # Forms a paragraph's subtree refers to, named in the sections it cites ('Closing Disclosure' for 1026.19(f)):
+        # the rule says "the disclosures required under paragraph (f)(1)(i)", so the writer and checker need the name.
+        self.aliases = alias_map(corpus)
         for vs in self.versions.values():
             vs.sort(key=lambda c: c.valid_from)
 
+    def source(self, sid: str, c, score: float = 0.0, **kw) -> SourceText:
+        """A numbered passage from a chunk, with its heading path and any names its paragraph takes."""
+        kw.setdefault("heading", c.section_heading or c.context)
+        return SourceText(id=sid, citation=c.citation, part=c.part, valid_from=c.valid_from, valid_to=c.valid_to,
+                          text=c.text, score=score, access_class=c.access_class.value, context=c.context,
+                          aliases=self.aliases.get(c.chunk_id, []), **kw)
+
     def sources(self, question: str, as_of: date, role: str) -> list[SourceText]:
         hits = self.retriever.search(question, build_filter(role, as_of, self.policy), k=self.k)
-        return [SourceText(id=f"S{i}", citation=h.chunk.citation, part=h.chunk.part,
-                           heading=h.chunk.section_heading or h.chunk.context, valid_from=h.chunk.valid_from,
-                           valid_to=h.chunk.valid_to, text=h.chunk.text, score=float(h.score))
-                for i, h in enumerate(hits, start=1)]
+        return [self.source(f"S{i}", h.chunk, float(h.score)) for i, h in enumerate(hits, start=1)]
 
     def _versions(self, part: str, section: str, citation: str, hflt) -> list:
         return [c for c in self.versions.get((part, section, citation), []) if hflt.admits(c)]
@@ -179,9 +188,7 @@ class AnswerService:
         for s in sources[:HISTORY_FOR]:
             earlier, _ = self._earlier(s, sections[s.id], hflt)
             for c in reversed(earlier[-VERSIONS_BACK:]):
-                out.append(SourceText(id=f"P{len(out) + 1}", citation=c.citation, part=c.part, heading=s.heading,
-                                      valid_from=c.valid_from, valid_to=c.valid_to, text=c.text, score=0.0, of=s.id,
-                                      access_class=c.access_class.value))
+                out.append(self.source(f"P{len(out) + 1}", c, heading=s.heading, of=s.id))
         return out
 
     def siblings(self, hits, flt, top: int = 8, cap: int = 4) -> list:
@@ -237,9 +244,7 @@ class AnswerService:
         for c in found[:6]:
             sid = f"S{len(sources) + len(out) + 1}"
             sections[sid] = c.section
-            out.append(SourceText(id=sid, citation=c.citation, part=c.part,
-                                  heading=c.section_heading or c.context, valid_from=c.valid_from,
-                                  valid_to=c.valid_to, text=c.text, score=0.0, access_class=c.access_class.value))
+            out.append(self.source(sid, c))
         return out
 
     def ask(self, question: str, as_of: date, role: str = "public") -> Answer:
@@ -251,11 +256,7 @@ class AnswerService:
         flt = build_filter(role, as_of, self.policy)
         hits = self.retriever.search(question, flt, k=self.k)
         hits = hits + [Hit(c, 0.0) for c in self.siblings(hits, flt)]  # complete rule/exception pairs
-        sources = [SourceText(id=f"S{i}", citation=h.chunk.citation, part=h.chunk.part,
-                              heading=h.chunk.section_heading or h.chunk.context, valid_from=h.chunk.valid_from,
-                              valid_to=h.chunk.valid_to, text=h.chunk.text, score=float(h.score),
-                              access_class=h.chunk.access_class.value)
-                   for i, h in enumerate(hits, start=1)]
+        sources = [self.source(f"S{i}", h.chunk, float(h.score)) for i, h in enumerate(hits, start=1)]
         access = {"role": role, "may_read": sorted(flt.allowed_classes), "as_of": as_of.isoformat(),
                   "role_known": bool(flt.allowed_classes)}
         sections = {f"S{i}": h.chunk.section for i, h in enumerate(hits, start=1)}
@@ -316,7 +317,8 @@ class AnswerService:
             return
         passages = {s.id: {"id": s.id, "citation": s.citation, "text": s.text,
                            "internal": s.access_class != "public", "valid_from": s.valid_from.isoformat(),
-                           "valid_to": s.valid_to.isoformat() if s.valid_to else None}
+                           "valid_to": s.valid_to.isoformat() if s.valid_to else None,
+                           "context": s.context, "aliases": s.aliases}
                     for s in [*sources, *history]}
         items = items_for(out.answer, out.previously, passages, [c.id for c in out.citations],
                           [c.id for c in out.previous_citations])

@@ -69,10 +69,10 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 | Superseded text in the top 10, date filter **off** | **21.9%** of results |
 | Superseded text in the top 10, date filter **on** | **0%**, in every retriever variant |
 | Retrieval recall@10 / MRR (hybrid + MiniLM rerank) | 0.767 / 0.485 (BM25 alone: 0.558 / 0.249) |
-| Faithfulness: statements supported by their cited passages | **0.871** (dev 0.900, held-out test 0.826) |
+| Faithfulness: statements supported by their cited passages | **0.935** (dev 0.956, held-out test 0.900) |
 | Abstention accuracy | 0.898 |
 | Answerable questions wrongly declined | 3 of 43 |
-| Citation recall / precision | 0.700 / 0.472 (extractive baseline: 0.500 / 0.256) |
+| Citation recall / precision | 0.775 / 0.475 (extractive baseline: 0.500 / 0.256) |
 | Reranking latency, CPU → GPU | 2,282 → 139 ms per query, identical rankings |
 
 Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
@@ -92,7 +92,7 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 
 - **The golden set is small (49).** The target is around 200, with more as-of pairs and abstentions.
 - **Out-of-scope questions can slip through.** Two of six should-abstain questions were answered from passing mentions: deposit insurance ($250,000, from a sample disclosure in Reg E commentary) and HMDA reporting (from Reg B commentary on Regulation C). The writer needs to be told that sample disclosures and cross-references are not rules.
-- **The checker is sometimes too strict.** It has rejected correct sentences whose cited paragraph uses a defined term, for example "the disclosures required under (f)(1)(i)" instead of "Closing Disclosure". Next: show the checker the section headings, and give the writer one retry with the checker's reasons.
+- **The checker is a model, so it varies.** It used to reject correct sentences whose paragraph names a form only by cross-reference ("the disclosures required under paragraph (f)(1)(i)" instead of "Closing Disclosure"). It now sees each passage's headings and the forms that part of the section refers to. That took the correct rule from 4/5 to 5/5 accepted in repeated live checks, while both misattributions stayed rejected 0/5. Across the eval, removals fell from 15 to 7, most of them fair. Results are single runs with a varying writer. Next: one writer retry using the checker's reasons.
 - **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract. BM25 term statistics include restricted documents, a known side channel.
 - **Not built yet:** a red-team suite for permissions (target: zero leaks) and an MCP server.
 

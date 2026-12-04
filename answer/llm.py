@@ -31,6 +31,8 @@ class SourceText:
     score: float
     of: str = ""  # for an earlier version: the id of the in-force passage it preceded
     access_class: str = "public"  # public regulation text, or an internal document's class
+    context: str = ""  # heading path: section > paragraph headings ("... > (f)(1)(ii) Timing > (A) In general")
+    aliases: list[str] = field(default_factory=list)  # forms this part refers to: ['Closing Disclosure']
 
 
 @dataclass
@@ -147,8 +149,9 @@ def render_sources(sources: list[SourceText]) -> str:
         what = f"earlier version of [{s.of}]; " if s.of else ""
         if s.access_class != "public":
             what += f"INTERNAL DOCUMENT, {s.access_class}; "
+        also = f"\nForms this part of the section refers to: {', '.join(s.aliases)}." if s.aliases else ""
         out.append(f"[{s.id}] {s.citation} ({what}{s.heading}; in force {s.valid_from.isoformat()} to {until})"
-                   f"\n{s.text}")
+                   f"{also}\n{s.text}")
     return "\n\n".join(out)
 
 

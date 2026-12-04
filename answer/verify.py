@@ -94,6 +94,14 @@ condition, exception) appears in or follows directly from the cited passages. Ba
 count, even if the statement is true.
 - A statement that attributes a general rule to a passage that only covers a special case (an exception, a \
 correction, a different transaction type) is NOT supported.
+- Each passage shows its headings (section > paragraph > subparagraph) and, when there are any, the names of \
+the forms that part of the section refers to (for example "Closing Disclosure"). Headings and names are part of \
+the passage. Regulation text refers to forms by cross-reference ("the disclosures required under paragraph \
+(f)(1)(i)"); when the passage refers to one named form, a statement that uses the form's name instead is \
+supported. A paragraph headed "In general" \
+states the general rule; one headed for a special case (corrections, timeshares, ...) does not.
+- Judge the facts, not the wording: a plain-language paraphrase of the passage ("lender" for "creditor", \
+"must receive" for "shall ensure that the consumer receives") is supported if it states the same rule.
 - Passages marked INTERNAL DOCUMENT are the institution's own policy; a statement about that policy can be \
 supported by them, a statement about what the law requires cannot.
 - Each passage shows the dates it was in force. A statement about when a rule applied, took effect or changed \
@@ -131,12 +139,27 @@ def _when(p: dict) -> str:
     return f" (in force {p['valid_from']} to {p.get('valid_to') or 'still in force'})"
 
 
+def _about(p: dict) -> str:
+    """Headings and names: '1026.19(f)(1)(ii)(A)' alone does not say it is the Closing Disclosure timing rule.
+
+    Seen live (2026-12-03): without them the checker rejected the correct general rule, "receive the Closing
+    Disclosure three business days before consummation" cited to 1026.19(f)(1)(ii)(A), because that paragraph
+    says "the disclosures required under paragraph (f)(1)(i)" and never names the form.
+    """
+    out = ""
+    if p.get("context"):
+        out += f"\n      headings: {p['context']}"
+    if p.get("aliases"):
+        out += f"\n      forms this part of the section refers to: {', '.join(p['aliases'])}"
+    return out + ("\n      text" if out else "")
+
+
 def verify_prompt(question: str, items: list[dict]) -> str:
     blocks = [f"Question asked: {question}"]
     for it in items:
         cited = "\n".join(
             f"  [{p['id']}] {p['citation']}{' (INTERNAL DOCUMENT)' if p['internal'] else ''}"
-            f"{_when(p)}: {p['text']}" for p in it["passages"]) or "  (no passages cited)"
+            f"{_when(p)}{_about(p)}: {p['text']}" for p in it["passages"]) or "  (no passages cited)"
         statement = re.sub(r"\s*\[[SP]\d+\]", "", it["sentence"]).strip()
         blocks.append(f"Statement {it['index']}: {statement}\nCited passages:\n{cited}")
     return "\n\n".join(blocks)

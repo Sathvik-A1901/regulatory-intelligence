@@ -10,7 +10,7 @@ import pytest
 from answer.gemini import GeminiVerifier
 from answer.llm import Draft, ExtractiveAnswerer, WriterUnavailable
 from answer.pipeline import AnswerService
-from answer.verify import apply_verdicts, items_for, split_sentences
+from answer.verify import apply_verdicts, items_for, split_sentences, verify_prompt
 from evals.run_suite import smoke_corpus
 from retrieval.bm25 import BM25Retriever
 
@@ -122,6 +122,54 @@ def test_extractive_answers_are_not_sent_to_the_verifier(corpus):
     j = Judge()
     out = svc(corpus, ExtractiveAnswerer(), j).ask(QM_Q, date(2019, 6, 1))
     assert out.verification["status"] == "skipped" and j.seen == []
+
+
+CD_CONTEXT = ("12 CFR § 1026.19 Certain mortgage and variable-rate transactions. > 1026.19(f) Mortgage loans secured "
+              "by real property - final disclosures > 1026.19(f)(1)(ii) Timing > 1026.19(f)(1)(ii)(A) In general")
+
+
+def cd_corpus():
+    """1026.19(f)(1)(ii)(A) says 'the disclosures required under paragraph (f)(1)(i)', never 'Closing Disclosure'."""
+    from tests.test_week3_fixes import CORPUS
+
+    return [c.model_copy(update={"context": CD_CONTEXT}) if c.citation == "1026.19(f)(1)(ii)(A)" else c
+            for c in CORPUS]
+
+
+def test_checker_sees_headings_and_the_form_the_paragraph_refers_to():
+    """Seen live: without them, the correct three-day Closing Disclosure rule was removed as unsupported."""
+    j = Judge()
+
+    class CitesTheRule(Writer):
+        def draft(self, question, as_of, sources, history=None):
+            sid = next(s.id for s in sources if s.citation == "1026.19(f)(1)(ii)(A)")
+            return Draft(answer=f"The consumer must receive the Closing Disclosure three business days before "
+                                f"consummation [{sid}].", citations=[sid])
+
+    out = svc(cd_corpus(), CitesTheRule(""), j).ask("When must the consumer receive the Closing Disclosure?",
+                                                    date(2024, 6, 1))
+    assert out.verification["supported"] == 1
+    p = j.seen[0]["passages"][0]
+    assert p["aliases"] == ["Closing Disclosure"] and p["context"] == CD_CONTEXT
+    prompt = verify_prompt("q", j.seen)
+    assert "headings: 12 CFR § 1026.19" in prompt and "> 1026.19(f)(1)(ii)(A) In general" in prompt
+    assert "forms this part of the section refers to: Closing Disclosure" in prompt
+
+
+def test_passages_without_headings_or_names_add_nothing_to_the_prompt():
+    items = items_for("Three days [S8].", "", {"S8": {"id": "S8", "citation": "1026.19(f)(2)(ii)",
+                                                      "text": "corrected disclosures ...", "internal": False}})
+    assert "[S8] 1026.19(f)(2)(ii): corrected disclosures" in verify_prompt("q", items)
+
+
+def test_writer_prompt_names_the_form_too():
+    from answer.llm import render_sources
+
+    s = AnswerService(BM25Retriever(cd_corpus()), Writer("")).sources(
+        "receive the disclosures three business days before consummation", date(2024, 6, 1), "public")
+    a = next(x for x in s if x.citation == "1026.19(f)(1)(ii)(A)")
+    assert a.aliases == ["Closing Disclosure"]
+    assert "Forms this part of the section refers to: Closing Disclosure." in render_sources([a])
 
 
 def test_claude_verifier_request_shape():

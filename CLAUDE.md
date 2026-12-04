@@ -338,6 +338,21 @@ LLM for later phases: Anthropic API (not used yet).
   text mentions them in passing; revisit those golden items or tell the writer that sample disclosures are not
   rules. Writer output varies run to run: once the checker removed a mis-cited three-day rule and left an
   answer correct but incomplete. Next: one writer retry with the checker's reasons when statements are removed.
+- Checker over-strictness fix (2026-12-03): live, the checker removed the correct general rule "receive the Closing
+  Disclosure three business days before consummation" cited to 1026.19(f)(1)(ii)(A), because that paragraph says "the
+  disclosures required under paragraph (f)(1)(i)" and never names the form. SourceText gained `context` (heading
+  path, e.g. "... > (f)(1)(ii) Timing > (A) In general") and `aliases` (retrieval.indexing.alias_map, computed once in
+  AnswerService over its chunks; worded "forms this part of the section refers to", since 1026.22(a) also gets
+  "Closing Disclosure" by reference). verify_prompt shows both (`_about`); VERIFY_SYSTEM: headings and form names
+  are part of the passage, a form named by cross-reference may be called by its name, "In general" = general rule,
+  judge facts not wording. The writer prompt shows the form names too. AnswerService.source() builds every passage.
+- Live A/B (5 repeats each, gemini-3.1-flash-lite, committed checker vs new): correct rule cited to (f)(1)(ii)(A)
+  4/5 -> 5/5 supported; same rule cited to (f)(2)(ii) 0/5 -> 0/5; timeshare rule as the general rule 0/5 -> 0/5.
+- Eval run 3 (same 49 items): faithfulness 0.871 -> 0.935 (dev 0.956, test 0.900), statements removed 15 -> 7,
+  citation recall 0.700 -> 0.775, precision 0.475, coverage 0.750, abstention accuracy 0.898 (4/6 should-abstain,
+  3/43 false abstentions), 5 answered after the corrective pass. Run 3 removals read by hand: mostly fair (invented
+  "previously" history, conditional deadline stated as general, rescission events not in the cited chunk);
+  borderline: the high-cost APR thresholds. Single runs with a varying writer.
 
 ## Answer-side retrieval fixes: siblings + corrective pass (2026-12-03)
 - Trigger: "when must a consumer receive closing disclosure" abstained (Gemini, public, 2026-12-03): retrieval
