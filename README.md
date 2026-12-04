@@ -1,165 +1,163 @@
 # Regulatory Intelligence
 
-**A governed retrieval service for financial regulation: version-aware, permission-aware, and gated by an evaluation suite that runs on every pull request.**
+**Ask what a lending regulation required on a given date. Get the exact clause that said so, drawn only from documents your role may read, with every sentence checked against its source.**
 
-Between 40% and 60% of enterprise RAG projects never reach production, and the reasons are rarely the model: stale chunks that outrank the rule now in force, permissions applied after retrieval, chunking that destroys clause numbering and tables, no measured abstention, and no regression gate. This project is built around those five failures. The question it is designed to answer well:
+A retrieval-augmented question-answering service over three CFPB regulations: Regulation Z (Truth in Lending), Regulation B (Equal Credit Opportunity) and Regulation E (Electronic Fund Transfers). The corpus holds **every version in force since January 2017**: 13,309 clause-level chunks with exact citations.
 
-> *"What were the requirements for X as of March 2024, and exactly which clause says so?"*
+- **Version-aware.** Every chunk knows the dates it was in force. Ask "as of 2019" and you get the 2019 rule. Text from later or earlier versions never reaches the answer. It shows up only as labelled history ("previously", "changed after your date").
+- **Permission-aware.** The role filter runs *inside* retrieval, before ranking. A document the role may not read is never retrieved, so the model never sees it.
+- **Checked.** Every citation must point to a passage that was actually retrieved. Then every sentence is checked against only the passages it cites, and unsupported sentences are removed, with the reason shown.
+- **Measured.** A verified golden set, retrieval and answer-level evals, and a CI gate on every pull request.
 
-**Corpus:** three CFPB regulations, with every version in force since January 2017: Regulation Z (12 CFR 1026, Truth in Lending), Regulation B (12 CFR 1002, Equal Credit Opportunity) and Regulation E (12 CFR 1005, Electronic Fund Transfers), including the official staff interpretations.
+## Same question, two dates
 
-## Status
+*"Under the general qualified mortgage definition, what limit applies to the debt-to-income ratio?"*
 
-| Week | Deliverable | State |
-|---|---|---|
-| 1 | Corpus ingestion, eval skeleton in CI | **Built.** First live run done on 1026.19 and 1026.43 (15 versions, 0 failures) |
-| 2 | Structure-aware parsing and chunking, parse-quality report | Done: Regs Z, B, E ingested live; [parse-quality report](reports/parse_quality.md) |
-| 3 | Hybrid retrieval and reranking, ablation table | **In progress.** Dense, RRF hybrid, name aliases, candidate expansion and cross-encoder rerank built; [diagnostic ablation](reports/retrieval_ablation.md) on draft questions; golden set 49 items, all verified ([worksheet](reports/golden_worksheet.md)) |
-| 4 | Version-aware retrieval | As-of filtering built and tested on fixtures |
-| 5 | ACL enforcement and red-team suite | Entitlement gate built; red-team suite not started |
-| 6 | Corrective loop, abstention, MCP server | **MVP built:** grounded answers with checked citations and abstention, FastAPI + question/date UI, end-to-end tests, [demo](demo/README.md); corrective loop and MCP server not started |
+<table>
+<tr><th>As of June 1, 2019</th><th>As of June 1, 2023</th></tr>
+<tr>
+<td valign="top"><img src="assets/readme/version-2019.png" alt="Answer as of 2019: debt-to-income ratio may not exceed 43 percent, with a warning that the provision changed on March 1, 2021"></td>
+<td valign="top"><img src="assets/readme/version-2023.png" alt="Answer as of 2023: no fixed debt-to-income cap; creditors must consider the ratio or residual income; the cited provision took effect March 1, 2021"></td>
+</tr>
+</table>
 
-## How it works so far
+In 2019 the rule capped debt-to-income at **43%**, and the answer warns that the provision changed on March 1, 2021. In 2023 the cap is gone, and the timeline shows the pre-2021 text as an earlier version, not as the rule. Both answers are built only from text in force on the date asked. Every citation links to eCFR as it read on that date.
 
-**1. Every version, not just today's.** `ingest/sources/ecfr.py` asks the eCFR versioner API for every date each section changed since 2017-01-03, then fetches each section as it read on each of those dates. Past versions never change, so every response is cached to disk permanently, and a re-run only fetches dates it has not seen. `ingest/sources/federal_register.py` matches each change date to the final rule that took effect that day, so every chunk can name the rule document that put it in force.
+## Same question, two roles
 
-**2. Parse the legal structure.** `ingest/markers.py` and `ingest/parse.py` resolve the six-level CFR paragraph hierarchy, (a) (1) (i) (A) *(1)* *(i)*, including the ambiguous cases: `(i)` after `(h)` is a letter, `(i)` under `(1)` is a roman numeral. They also unpack eCFR's habit of packing several levels into one paragraph (`(e) Mortgage loans—(1) Provision of disclosures—(i) Creditor.`). Every block gets an exact citation such as `1026.19(e)(1)(iii)`. Tables stay whole as Markdown. Supplement I commentary gets its own parser with citations such as `Comment 19(e)(1)(iii)-1.i`.
+*"What did the fair lending review find about the reasons given in adverse action notices?"*
 
-**3. Give every chunk an in-force window.** `ingest/chunk.py` walks each section's versions in date order. A paragraph whose text never changed is one chunk with one long window, not one duplicate per amendment. A paragraph whose text changed is closed on the amendment date and points to its replacement through `superseded_by`. Each chunk also carries a breadcrumb of its ancestor headings, so `(vi) ... does not exceed 43 percent` is still findable by "qualified mortgage".
+<img src="assets/readme/permissions.png" alt="Side-by-side: the public role gets no answer; the compliance reviewer gets an answer citing a restricted internal memo and Regulation B 1002.9(b)(2)" width="760">
 
-**4. Filter before ranking, in one place.** `retrieval/entitlements.py` is the policy decision point. It turns *who is asking* and *as of when* into a sealed `RetrievalFilter` and writes an audit record for every decision. Retrievers accept nothing else, so a chunk the asker may not see, or one that was not in force on the date, never competes for a rank. Tests enforce the rule: a filter cannot be built outside that module, a retriever rejects a bare date, and a static check fails the build if any other retrieval module reads access or date fields itself.
+- **The public role** cannot read the bank's restricted review memo, so it is never retrieved, and the answer says nothing in the regulations covers the question.
+- **A compliance reviewer** gets the finding, kept apart from what Regulation B itself requires. The memo is labelled as bank policy, not law.
 
-**5. Measure from the first commit.** `evals/run_suite.py` scores recall@k and MRR against a golden set. It also re-runs every question with the date filter switched off and reports how many superseded chunks reach the top k. That is the number that shows what version-aware retrieval buys.
+The bank ("Example Bank") and its documents are **synthetic**, written for this demo (see [what is real](#what-is-real-and-what-is-synthetic)).
 
-## Evaluation
+## The checker at work
 
-| Metric | Target | Measured |
-|---|---|---|
-| Recall@10, all variants | — | not yet: 49 verified questions, still well short of the ~200 target ([diagnostic ablation](reports/retrieval_ablation.md)) |
-| Stale results in top 10, as-of filter on | 0% | 0% on the smoke corpus |
-| Stale results in top 10, as-of filter off | — | reported for comparison |
-| Faithfulness (RAGAS) | ≥ 0.90 | Phase 6 |
-| Citation accuracy | ≥ 0.95 | Phase 6 |
-| Abstention correctness | ≥ 0.90 | Phase 6 |
-| ACL leaks across red-team suite | **0** | Phase 5 |
+Retrieval can find a passage that is *related* but does not say what the answer claims. In one live run, the writer stated the general rule, "the consumer must receive the Closing Disclosure three business days before consummation", but cited it to **1026.19(f)(2)(ii)**, the paragraph about *corrected* disclosures. The citation pointed to a retrieved passage, so the citation check passed it.
 
-`evals/golden/golden.yaml` holds 49 questions: 16 seeds and a first expansion batch of 33 with more as-of pairs (including year-indexed commentary), consumer-phrased questions and abstentions. Each item is in a `dev` split (may be used to tune retrieval) or a held-out `test` split. An item counts only once its citation has been checked against the eCFR on its as-of date and it is marked `verified` (with who, when and the eCFR page). **All 49 are verified** (2026-11-29): the 16 seeds by hand; the 33 new items by an automated check against the eCFR versioner API (`verified_by: claude-ecfr-api-check`: cited text verbatim on the as-of date, every number, date and amount in the answer present), with the three open questions decided by the reviewer. One answer point (the stayed credit card late-fee rule) rests on the CFPB's rule page, not eCFR text. New items start as drafts; corrections are proposed in `evals/golden/proposals.yaml` and applied only by hand. Drafts are never reported as results, and no headline number is published until the set grows toward the ~200-item target.
+The sentence check did not. Its verdict: unsupported, because the passage "refers only to corrected disclosures". The same claim cited to the general rule, 1026.19(f)(1)(ii)(A), passed. This exchange is recorded ([fixture](tests/fixtures/verifier_cd_misattribution.json)) and replayed in CI.
 
-CI (`.github/workflows/evals.yml`) runs lint, the unit tests and the eval suite on a fixture corpus on every pull request. It fails on any regression there.
+## How it works
 
-## Ask a question (MVP)
-
-```powershell
-pip install -e ".[dev,api,retrieval]"
-python -m api          # UI at http://127.0.0.1:8000; POST /api/ask {"question", "as_of", "role"}
-python -m demo.run_demo
+```mermaid
+flowchart LR
+    Q["Question<br/>+ as-of date<br/>+ role"] --> F["Entitlement + date filter<br/><i>retrieval/entitlements.py</i>"]
+    F --> R["Hybrid search<br/>BM25 + dense, RRF<br/>→ cross-encoder rerank"]
+    R --> S["Complete siblings<br/>(rule next to its exception)"]
+    S --> W["LLM writer<br/>in effect [S#] · previously [P#]"]
+    W -- "abstains: missing passage" --> L["One corrective lookup<br/>(same filter)"]
+    L --> W
+    W --> C["Citation check<br/>only ids that were sent"]
+    C --> V["Sentence check<br/>each sentence vs. its cited passages"]
+    V --> A["Answer · previously · timeline<br/>sources · plain-language summary"]
 ```
 
-Question + as-of date (+ role) -> retrieval with entitlements and the date enforced (hybrid + MiniLM rerank,
-top 8) -> an answer writer -> a citation check -> answer with point-in-time eCFR links, or an abstention with
-the reason. Each answer separates **what is in effect on the date** (cited [S#], text in force then) from **what
-the rule was before** (cited [P#], earlier versions of the same provisions), and shows a dated timeline per cited
-provision, including changes after the date asked about.
+1. **Every version, not just today's.** `ingest/` pulls every dated version of every section from the eCFR versioner API (cached permanently, so re-runs only fetch new dates). It parses the six-level CFR paragraph hierarchy into exact citations such as `1026.19(e)(1)(iii)(A)` or `Comment 19(e)(1)(iii)-1.i`, and links each change to the Federal Register rule that made it.
+2. **Each chunk gets an in-force window.** A paragraph that never changed is one chunk with one long window. A changed paragraph is closed on the amendment date and points to its successor.
+3. **Filter first, in one place.** `retrieval/entitlements.py` turns *who* and *as of when* into a sealed filter, the only kind a retriever accepts, and logs every decision. Tests fail the build if any other retrieval code reads access or date fields.
+4. **Answer, then verify.** The writer (Claude or Gemini; with no API key, an extractive mode that quotes the top passages) must cite the passages it was given. Two checks follow, and the answer is withheld if nothing survives them.
 
-**Permissions** are shown the same way. Alongside the regulations, the index holds a few synthetic internal
-documents for a fictional "Example Bank" (`internal_docs/example_bank.yaml`: internal procedures, a
-restricted review memo, a supervisory exam note, some with versions of their own). Every answer carries its
-access check (role, the classes it may read, the date), every source an access badge, and "Compare with
-public" runs the same question as two roles side by side. The filter runs inside retrieval, before ranking,
-so text a role may not read never reaches the model (`tests/test_permissions_e2e.py`). The role is picked in
-the UI for the demo; in production it would come from the user's login. Each answer also opens with a
-plain-English card: Claude's explanation with a key, or the answer's context (regulation, section, dates,
-changes) and a small glossary without one. The writer is Claude (`claude-opus-5-5`, structured JSON output, refusal fallback) when
-`ANTHROPIC_API_KEY` is set, or Google Gemini (`GEMINI_API_KEY`; tries `gemini-3.5-flash`, `gemini-3.8-flash`,
-then `gemini-3.1-flash-lite`, moving past overloaded models) when only that is set; otherwise an extractive
-mode that quotes the top passages. `REGINTEL_ANSWERER=claude|gemini|extractive` forces one. If the LLM
-fails (no credits, bad key, overload), the answer comes from the extractive mode with a visible notice. Before the
-writer runs, the first paragraph under the same parent as each hit is added (a rule and its exception are
-usually siblings, and search often finds only the exception); if the writer still abstains for a missing
-passage, it names citations or phrases to look up, and one corrective pass fetches them through the same
-date and role filter and asks again. Finally every sentence is **checked against the passages it cites**
-(one batched LLM call, `answer/verify.py`): a citation can name a retrieved passage that does not actually say
-what the sentence claims (seen live: the three-day Closing Disclosure rule cited to the corrections paragraph
-1026.19(f)(2)(ii)). Unsupported sentences are removed and listed with the reason; an answer with nothing
-supported left is withheld. Every citation must name a passage the
-writer was sent; an answer with none left is withheld. See [demo/README.md](demo/README.md).
+## Results
 
-Answer-level eval (`python -m evals.answer_eval`): extractive mode only so far, since no API key was
-available: [reports/answer_eval_extractive.md](reports/answer_eval_extractive.md). The Claude run is
-`python -m evals.answer_eval --answerer claude` (49 billed requests). With Gemini
-(`--answerer gemini`, [reports/answer_eval_gemini.md](reports/answer_eval_gemini.md), 2026-12-03): faithfulness
-0.871 (share of statements the cited passages support), abstention accuracy 0.898, citation recall 0.700,
-3 of 43 answerable questions declined. Diagnostic: 49 items are still too few to publish.
+Measured on the golden set: **49 questions, each verified against the eCFR text on its as-of date** (43 answerable, 6 that should abstain). The set is still small: these numbers are diagnostic, not a benchmark.
 
-## Running it
+| What | Result |
+|---|---|
+| Superseded text in the top 10, date filter **off** | **21.9%** of results |
+| Superseded text in the top 10, date filter **on** | **0%**, in every retriever variant |
+| Retrieval recall@10 / MRR (hybrid + MiniLM rerank) | 0.767 / 0.485 (BM25 alone: 0.558 / 0.249) |
+| Faithfulness: statements supported by their cited passages | **0.871** (dev 0.900, held-out test 0.826) |
+| Abstention accuracy | 0.898 |
+| Answerable questions wrongly declined | 3 of 43 |
+| Citation recall / precision | 0.700 / 0.472 (extractive baseline: 0.500 / 0.256) |
+| Reranking latency, CPU → GPU | 2,282 → 139 ms per query, identical rankings |
 
-Python 3.12+. On Windows PowerShell:
+Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
 
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-pip install -e ".[dev]"
-$env:REGINTEL_CONTACT = "your.email@example.edu"
+The first row is the case for version-aware retrieval. Without the date filter, about **one result in five** is text that was no longer the law on the date asked.
 
-pytest -q                                          # parser, versioning, entitlement gate
-python -m evals.run_suite --smoke                  # eval harness on the fixture corpus
+## Design decisions
 
-python -m ingest.flow --only 1026.19 --only 1026.43   # small live run first
-python -m ingest.flow                                 # all three regulations
-python -m ingest.flow --offline                       # rebuild from data/raw only, no network
-python -m evals.parse_audit --fail-on-new             # parse-quality audit -> reports/
-python -m evals.run_suite                             # score the real corpus (BM25)
-pip install -e ".[retrieval]"                          # local embedding + rerank models
-# optional GPU (NVIDIA): swap the CPU onnxruntime for the CUDA build; CPU stays the fallback
-pip uninstall -y onnxruntime; pip install "onnxruntime-gpu[cuda,cudnn]"
-python -m evals.bench_rerank --all                    # CPU vs GPU reranking -> reports/
-$env:REGINTEL_DEVICE = "cpu"                          # force CPU (default: auto = GPU if usable)
-python -m evals.run_suite --ablation --compare-baseline   # every variant, before/after -> reports/
-python -m evals.check_golden --worksheet              # golden-set checks -> reports/golden_worksheet.md
-```
+- **Filter before ranking, not after.** Post-filtering leaks: the model may already have seen the text, and ranking is shaped by documents the user can't read. Here, excluded chunks never compete for a rank. Each retrieval stage re-checks the filter as defence in depth.
+- **Earlier versions are evidence of history, never of the current rule.** The writer may cite them only in "previously", and the check enforces it.
+- **Internal documents are policy, not law.** Both the writer and the checker are told so. The answer says "Example Bank's procedure…" and keeps it apart from the regulation.
+- **A citation check is not enough.** A citation can point to a real, retrieved passage that does not say what the sentence claims. That is why each sentence is checked against its own passages.
+- **Fail visibly, not silently.** If the LLM is unavailable, the answer comes from extractive mode, with a notice. If the checker is unavailable, the answer is marked "Not verified".
+- **Only verified questions count.** Golden items start as drafts and are scored only after their citation is confirmed in the eCFR text on their date. No headline number is published from drafts.
 
-Ingestion writes `data/processed/chunks.jsonl`, the parsed versions of every unit (`units/`), a `manifest.json` that records what changed since the last run, and a `parse_report.json` listing units to inspect by hand.
+## Limits and next steps
+
+- **The golden set is small (49).** The target is around 200, with more as-of pairs and abstentions.
+- **Out-of-scope questions can slip through.** Two of six should-abstain questions were answered from passing mentions: deposit insurance ($250,000, from a sample disclosure in Reg E commentary) and HMDA reporting (from Reg B commentary on Regulation C). The writer needs to be told that sample disclosures and cross-references are not rules.
+- **The checker is sometimes too strict.** It has rejected correct sentences whose cited paragraph uses a defined term, for example "the disclosures required under (f)(1)(i)" instead of "Closing Disclosure". Next: show the checker the section headings, and give the writer one retry with the checker's reasons.
+- **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract. BM25 term statistics include restricted documents, a known side channel.
+- **Not built yet:** a red-team suite for permissions (target: zero leaks) and an MCP server.
 
 ## What is real and what is synthetic
 
 | Component | Status |
 |---|---|
-| Regulatory text and version history | **Real**: eCFR versioner API |
+| Regulation text and version history | **Real**: eCFR versioner API |
 | Effective dates and supersession | **Real**: eCFR version dates, linked to Federal Register final rules |
 | Internal documents (Example Bank) | **Synthetic**: five short documents in `internal_docs/`, written for the permissions demo |
-| Entitlements | **Synthetic** |
-| Test fixtures in `tests/fixtures/` | **Abridged** eCFR-shaped XML, not authoritative text |
+| Roles and entitlements | **Synthetic**: four roles in `config/entitlements.yaml` (public, analyst, compliance reviewer, supervisor) |
+| Test fixtures | Abridged eCFR-shaped XML, plus a committed sample of real eCFR files for the CI audit |
 
-No public corpus ships with access-control lists, so the entitlement model in `config/entitlements.yaml` is invented: four roles (public, analyst, compliance reviewer, supervisor), with entitlements attached to document classes rather than individual chunks. The *enforcement* is real engineering; the *assignment* is made up.
+No public corpus ships with access-control lists. The *enforcement* is real engineering; the *assignment* of roles is invented.
+
+## Try it
+
+Python 3.12+. It runs without any API key (extractive mode). Add a key for full answers.
+
+```powershell
+python -m venv .venv; .venv\Scripts\activate
+pip install -e ".[dev,api,retrieval]"
+python -m api            # UI at http://127.0.0.1:8000  ·  POST /api/ask {"question", "as_of", "role"}
+```
+
+To use an LLM, put `GEMINI_API_KEY=...` or `ANTHROPIC_API_KEY=...` in a local `.env` file. It is git-ignored; see `.env.example`. `REGINTEL_ANSWERER=claude|gemini|extractive` forces a writer. The UI's example buttons run the demos above. `python -m demo.run_demo` runs them from the terminal.
+
+<details>
+<summary>Ingestion, evaluation and audit commands</summary>
+
+```powershell
+$env:REGINTEL_CONTACT = "your.email@example.edu"      # User-Agent contact for the eCFR API
+
+pytest -q                                             # unit, end-to-end and permission tests
+python -m evals.run_suite --smoke --min-recall 1.0    # the CI gate on the fixture corpus
+
+python -m ingest.flow                                 # fetch and parse all three regulations
+python -m ingest.flow --offline                       # rebuild from the local cache only
+python -m evals.parse_audit --fail-on-new             # parse-quality audit -> reports/parse_quality.md
+python -m evals.run_suite --ablation                  # every retriever variant -> reports/retrieval_ablation.md
+python -m evals.answer_eval --answerer gemini         # answer-level eval -> reports/answer_eval_gemini.md
+python -m evals.check_golden --worksheet              # golden-set screen -> reports/golden_worksheet.md
+python -m evals.bench_rerank --all                    # CPU vs GPU reranking
+```
+
+GPU reranking (NVIDIA): `pip uninstall -y onnxruntime; pip install "onnxruntime-gpu[cuda,cudnn]"`. CPU stays the fallback; `REGINTEL_DEVICE=cpu` forces it.
+</details>
+
+CI (`.github/workflows/evals.yml`) runs lint, the test suite, an ingestion audit on real eCFR samples and the retrieval smoke gate on every pull request.
 
 ## Repository layout
 
 ```
-ingest/
-  sources/        ecfr.py, federal_register.py, http.py (polite client, permanent cache)
-  markers.py      CFR paragraph-hierarchy resolution
-  parse.py        eCFR XML -> cited blocks; tables; Supplement I commentary
-  chunk.py        clause chunks with in-force windows and supersession
-  metadata.py     Chunk and SectionVersion models
-  flow.py         the ingestion pipeline (Prefect in Phase 7)
-retrieval/
-  entitlements.py policy decision point: the only place a filter is built
-  bm25.py         baseline retriever
-  dense.py        embeddings + exact cosine search (fastembed, local ONNX)
-  hybrid.py       reciprocal rank fusion of filtered retrievers
-  indexing.py     shared index text, section-name aliases, cross-references
-  expand.py       candidate expansion before reranking
-  rerank.py       cross-encoder second stage
-  device.py       GPU if usable, CPU fallback, for the ONNX models
-api/, mcp_server/ Phase 6
-evals/
-  golden/         golden.yaml (49/49 verified), proposals.yaml, smoke.yaml (CI)
-  redteam/        Phase 5
-  harness.py, run_suite.py
-config/           corpus.yaml, entitlements.yaml
-tests/
+ingest/          eCFR + Federal Register clients, CFR paragraph parser, versioned chunker
+retrieval/       entitlements.py (the only place a filter is built), bm25, dense, hybrid, rerank, expand
+answer/          pipeline.py (retrieve → write → check), verify.py (sentence check),
+                 llm.py / gemini.py (writers), explain.py (summary), internal_docs.py
+api/             FastAPI service and the single-page UI (api/static/index.html)
+evals/           golden set (golden/), retrieval and answer evals, parse audit, golden-set checks
+reports/         generated eval and audit reports
+internal_docs/   synthetic Example Bank documents
+config/          corpus.yaml, entitlements.yaml
+tests/           unit, end-to-end, permission and corpus-sample tests
 ```
 
 ## Licence
 
-MIT. Regulatory text is a US government work and in the public domain.
+MIT. Regulation text is a US government work and in the public domain.
