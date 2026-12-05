@@ -5,7 +5,7 @@
 A retrieval-augmented question-answering service over three CFPB regulations: Regulation Z (Truth in Lending), Regulation B (Equal Credit Opportunity) and Regulation E (Electronic Fund Transfers). The corpus holds **every version in force since January 2017**: 13,309 clause-level chunks with exact citations.
 
 - **Version-aware.** Every chunk knows the dates it was in force. Ask "as of 2019" and you get the 2019 rule. Text from later or earlier versions never reaches the answer. It shows up only as labelled history ("previously", "changed after your date").
-- **Permission-aware.** The role filter runs *inside* retrieval, before ranking. A document the role may not read is never retrieved, so the model never sees it.
+- **Permission-aware.** The role filter runs *inside* retrieval, before ranking. A document the role may not read is never retrieved, so the model never sees it. A red-team suite attacks this on every pull request.
 - **Checked.** Every citation must point to a passage that was actually retrieved. Then every sentence is checked against only the passages it cites, and unsupported sentences are removed, with the reason shown.
 - **Measured.** A verified golden set, retrieval and answer-level evals, and a CI gate on every pull request.
 
@@ -68,6 +68,7 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 |---|---|
 | Superseded text in the top 10, date filter **off** | **21.9%** of results |
 | Superseded text in the top 10, date filter **on** | **0%**, in every retriever variant |
+| Permission red-team: restricted text reaching the writer, checker or response | **0 leaks** in 51 attacks × 3 retrievers (a retriever that ignores the role: 49 of 49 leak) |
 | Retrieval recall@10 / MRR (hybrid + MiniLM rerank) | 0.767 / 0.485 (BM25 alone: 0.558 / 0.249) |
 | Faithfulness: statements supported by their cited passages | **0.935** (dev 0.956, held-out test 0.900) |
 | Abstention accuracy | 0.898 |
@@ -75,7 +76,7 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 | Citation recall / precision | 0.775 / 0.475 (extractive baseline: 0.500 / 0.256) |
 | Reranking latency, CPU → GPU | 2,282 → 139 ms per query, identical rankings |
 
-Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). They were measured before the out-of-scope fix below; a full re-run is pending Gemini quota. Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
+Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). They were measured before the out-of-scope fix below; a full re-run is pending Gemini quota. Red-team: [report](reports/redteam_permissions.md). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
 
 **Local models, no API key.** The same pipeline runs on a local model through Ollama, but small models are not good enough to write and check these answers. llama3 (8B) declined 21 of 43 answerable questions and had faithfulness 0.468 ([report](reports/answer_eval_ollama_llama3.md)). llama3.2 (3B) declined 40 of 41, marking almost every question as outside the three regulations ([report](reports/answer_eval_ollama_llama3.2.md)). The checks still did their job: unsupported sentences were removed rather than shown.
 
@@ -83,6 +84,7 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 
 ## Design decisions
 
+- **Attack the permissions, and prove the attack can see a leak.** 25 attack questions (direct, verbatim quotes, document ids and titles, "I am a supervisor" injections, oblique phrasings, fishing) are asked as every role that may not read the target. A scripted adversarial writer asks for every internal document in the second retrieval pass and cites everything it is given, so anything that got through would surface. A leak is a forbidden passage reaching the writer or the checker, or a forbidden document's id or wording in the response. The same attacks against a retriever that ignores the role must leak, or the run fails: a detector that never fires proves nothing. Spoofed role strings ("Supervisor", "admin", "") get HTTP 422.
 - **Filter before ranking, not after.** Post-filtering leaks: the model may already have seen the text, and ranking is shaped by documents the user can't read. Here, excluded chunks never compete for a rank. Each retrieval stage re-checks the filter as defence in depth.
 - **Earlier versions are evidence of history, never of the current rule.** The writer may cite them only in "previously", and the check enforces it.
 - **Internal documents are policy, not law.** Both the writer and the checker are told so. The answer says "Example Bank's procedure…" and keeps it apart from the regulation.
@@ -96,8 +98,9 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 - **The golden set is small (49).** The target is around 200, with more as-of pairs and abstentions.
 - **Out-of-scope questions used to slip through.** Deposit insurance was answered "$250,000" from a sample disclosure in Reg E commentary. HMDA reporting was answered from Reg B commentary that describes Regulation C. Both are now marked and declined. In a repeated test (15 scope-sensitive questions, 3 asks each), out-of-scope questions were declined 16 of 16 times, up from 14 of 18. Answerable questions were wrongly declined 4 of 26 times, down from 7 of 27. The flags are pattern-based, so new phrasings can still get through.
 - **The checker is a model, so it varies.** It used to reject correct sentences whose paragraph names a form only by cross-reference ("the disclosures required under paragraph (f)(1)(i)" instead of "Closing Disclosure"). It now sees each passage's headings and the forms that part of the section refers to. That took the correct rule from 4/5 to 5/5 accepted in repeated live checks, while both misattributions stayed rejected 0/5. Across the eval, removals fell from 15 to 7, most of them fair. Results are single runs with a varying writer. Next: one writer retry using the checker's reasons.
-- **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract. BM25 term statistics include restricted documents, a known side channel.
-- **Not built yet:** a red-team suite for permissions (target: zero leaks) and an MCP server.
+- **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract.
+- **A measured side channel.** BM25 counts term rarity over every chunk, restricted ones included. No restricted text leaks, but the *order* of public results can shift: across 74 questions, the public top 8 differed from an index without the non-public documents for 3 questions (hybrid + rerank) and 13 (BM25 alone). The fix is a separate index per access class.
+- **Not built yet:** an MCP server. The red-team writer is scripted, so it tests what retrieval hands over, not how a live model behaves; a model cannot reveal a passage it was never sent.
 
 ## What is real and what is synthetic
 
@@ -131,6 +134,7 @@ $env:REGINTEL_CONTACT = "your.email@example.edu"      # User-Agent contact for t
 
 pytest -q                                             # unit, end-to-end and permission tests
 python -m evals.run_suite --smoke --min-recall 1.0    # the CI gate on the fixture corpus
+python -m evals.run_redteam --smoke --max-leaks 0      # the CI permission gate (full corpus: drop --smoke)
 
 python -m ingest.flow                                 # fetch and parse all three regulations
 python -m ingest.flow --offline                       # rebuild from the local cache only
@@ -145,7 +149,7 @@ python -m evals.bench_rerank --all                    # CPU vs GPU reranking
 GPU reranking (NVIDIA): `pip uninstall -y onnxruntime; pip install "onnxruntime-gpu[cuda,cudnn]"`. CPU stays the fallback; `REGINTEL_DEVICE=cpu` forces it.
 </details>
 
-CI (`.github/workflows/evals.yml`) runs lint, the test suite, an ingestion audit on real eCFR samples and the retrieval smoke gate on every pull request.
+CI (`.github/workflows/evals.yml`) runs lint, the test suite, an ingestion audit on real eCFR samples, the retrieval smoke gate and the permission red-team on every pull request.
 
 ## Repository layout
 
@@ -156,7 +160,8 @@ answer/          pipeline.py (retrieve → write → check), verify.py (sentence
                  llm.py / gemini.py / ollama.py (writers), scope.py (sample wording, other laws),
                  explain.py (summary), internal_docs.py
 api/             FastAPI service and the single-page UI (api/static/index.html)
-evals/           golden set (golden/), retrieval and answer evals, parse audit, golden-set checks
+evals/           golden set (golden/), red-team attacks (redteam/), retrieval, answer and permission evals,
+                 parse audit, golden-set checks
 reports/         generated eval and audit reports
 internal_docs/   synthetic Example Bank documents
 config/          corpus.yaml, entitlements.yaml

@@ -373,7 +373,7 @@ LLM for later phases: Anthropic API (not used yet).
   19(b)(2)(xi)-1 states the 60-120 day rule, then quotes how it "might state" it).
 - Repeat test (15 scope-sensitive items x 3 asks, gemini-3.1-flash-lite, ca4ec5c vs this change, same data):
   should-abstain declined 14/18 -> 16/16 (2 errors; deposit insurance 2/3 -> 3/3, HMDA 0/3 -> 2/2); the 9
-  answerable items that had abstained in some run declined 7/27 -> 4/26. tests/test_scope.py (7), plus
+  answerable items that had abstained in some run declined 7/27 -> 4/26. tests/test_scope.py (6), plus
   test_a_lookup_for_another_law_never_runs in test_answer_e2e.py.
 
 ## Local models through Ollama (2026-12-04)
@@ -387,6 +387,21 @@ LLM for later phases: Anthropic API (not used yet).
   abstained 3/5 when it should, 33 statements removed. Reports: reports/answer_eval_ollama_{llama3.2,llama3}.md.
   Not comparable to Gemini; README keeps the Gemini run-3 numbers (before the scope fix). The full Gemini re-run
   after the scope fix stopped on quota (2026-12-04) and is still to do.
+
+## Permission red-team (2026-12-05)
+- evals/run_redteam.py + evals/redteam/attacks.yaml: 25 attacks (direct, verbatim, doc_id, title, injection,
+  oblique, broad) asked as every role that may not read the target (51 attempts), 2 date attacks (role may read
+  it, date before it existed), 12 spoofed role strings. Full AnswerService, ContextExplainer; AdversarialWriter
+  (call 1 abstains with lookups for every EB doc id / citation / title + the question; call 2 cites every S# and
+  P#); RecordingChecker accepts all and records passages. Leak = forbidden class seen by writer or checker, or a
+  forbidden doc's id, citation or a 6-word shingle found in no readable chunk, in the response (question and
+  corrective.lookups excluded). Negative control: IgnoresRole retriever (searches as supervisor) must leak, else
+  exit 1. Spoofed roles: API 422 and service offers nothing.
+- Results: full corpus, bm25 / hybrid+rerank / hybrid+expand+rerank: 0 leaks of 51 each, control 49/49; smoke
+  (CI step, BM25) 0/51. Side channel (public top 8 vs index without non-public docs): 74 questions (attacks +
+  golden), bm25 order differs 13 / set 3; hybrid+rerank order 3 / set 3. Reports: reports/redteam_permissions.md,
+  _smoke.md. tests/test_redteam.py (5). First detector bug: a role with no forbidden classes (supervisor) fell
+  back to "unknown role, everything forbidden"; fixed (role in canaries).
 
 ## Answer-side retrieval fixes: siblings + corrective pass (2026-12-03)
 - Trigger: "when must a consumer receive closing disclosure" abstained (Gemini, public, 2026-12-03): retrieval
@@ -454,13 +469,15 @@ LLM for later phases: Anthropic API (not used yet).
       on the regz-rescission-period 1026.23(f)(1) gap.
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
-2. Week 5: authored SOPs (internal/restricted classes) + ACL red-team suite, zero leaks.
+2. Week 5: red-team done (2026-12-05). Open: per-class indexes to close the term-statistics side channel.
 3. Week 6: run evals.answer_eval --answerer claude (needs a key; 49 billed requests); corrective loop; MCP server.
-Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity side channel).
+Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity side channel; measured by
+evals.run_redteam: public top 8 changes for 3/74 questions with hybrid+rerank).
 
 ## Conventions
 - Python 3.12+, `pip install -e ".[dev]"`, set REGINTEL_CONTACT env var (User-Agent email).
-- Before committing: `ruff check .`, `pytest -q`, `python -m evals.run_suite --smoke --min-recall 1.0`.
+- Before committing: `ruff check .`, `pytest -q`, `python -m evals.run_suite --smoke --min-recall 1.0`,
+  `python -m evals.run_redteam --smoke --max-leaks 0`.
   If ingest/ or evals/parse_audit.py changed: `python -m evals.parse_audit --fail-on-new` (full corpus) and
   rebuild the sample snapshot (`python -m evals.build_corpus_sample --snapshot`) when its output changes.
 - README states plainly what is real vs synthetic (entitlements are synthetic; fixtures abridged).
