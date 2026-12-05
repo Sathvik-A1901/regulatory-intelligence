@@ -41,9 +41,19 @@ class RetrievalFilter:
             raise PermissionError("RetrievalFilter must be built by retrieval.entitlements")
 
     def admits(self, chunk: Chunk) -> bool:
-        if chunk.access_class.value not in self.allowed_classes:
+        if not self.entitled(chunk):
             return False
         return self.as_of is None or chunk.in_force_on(self.as_of)
+
+    def entitled(self, chunk: Chunk) -> bool:
+        """The role may read this chunk's class, on some date. Decides what corpus statistics may count."""
+        return chunk.access_class.value in self.allowed_classes
+
+    @property
+    def scope(self) -> frozenset[str]:
+        """Key for anything computed over everything the role may read (e.g. one BM25 index per scope), so
+        term rarity in a document the role may not read can never change its rankings."""
+        return self.allowed_classes
 
 
 class Policy:

@@ -69,6 +69,7 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 | Superseded text in the top 10, date filter **off** | **21.9%** of results |
 | Superseded text in the top 10, date filter **on** | **0%**, in every retriever variant |
 | Permission red-team: restricted text reaching the writer, checker or response | **0 leaks** in 51 attacks × 3 retrievers (a retriever that ignores the role: 49 of 49 leak) |
+| Side channel: rankings changed by text the role may not read | **0 of 74** questions, every role below supervisor (was 3 for public with hybrid + rerank, 13 with BM25) |
 | Retrieval recall@10 / MRR (hybrid + MiniLM rerank) | 0.767 / 0.485 (BM25 alone: 0.558 / 0.249) |
 | Faithfulness: statements supported by their cited passages | **0.935** (dev 0.956, held-out test 0.900) |
 | Abstention accuracy | 0.898 |
@@ -85,6 +86,7 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 ## Design decisions
 
 - **Attack the permissions, and prove the attack can see a leak.** 25 attack questions (direct, verbatim quotes, document ids and titles, "I am a supervisor" injections, oblique phrasings, fishing) are asked as every role that may not read the target. A scripted adversarial writer asks for every internal document in the second retrieval pass and cites everything it is given, so anything that got through would surface. A leak is a forbidden passage reaching the writer or the checker, or a forbidden document's id or wording in the response. The same attacks against a retriever that ignores the role must leak, or the run fails: a detector that never fires proves nothing. Spoofed role strings ("Supervisor", "admin", "") get HTTP 422.
+- **Statistics are per role, too.** BM25 ranks by how rare a word is across the corpus. With one shared index, a word found mostly in a restricted memo ranked differently for the public role, so rankings revealed something about text the role could not read. Now there is one BM25 index per set of readable classes, chosen by the filter, so term rarity counts only text the asker may read. The red-team compares each role's top 8 with an index built from that role's text alone, and fails CI on any difference.
 - **Filter before ranking, not after.** Post-filtering leaks: the model may already have seen the text, and ranking is shaped by documents the user can't read. Here, excluded chunks never compete for a rank. Each retrieval stage re-checks the filter as defence in depth.
 - **Earlier versions are evidence of history, never of the current rule.** The writer may cite them only in "previously", and the check enforces it.
 - **Internal documents are policy, not law.** Both the writer and the checker are told so. The answer says "Example Bank's procedure…" and keeps it apart from the regulation.
@@ -99,7 +101,6 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 - **Out-of-scope questions used to slip through.** Deposit insurance was answered "$250,000" from a sample disclosure in Reg E commentary. HMDA reporting was answered from Reg B commentary that describes Regulation C. Both are now marked and declined. In a repeated test (15 scope-sensitive questions, 3 asks each), out-of-scope questions were declined 16 of 16 times, up from 14 of 18. Answerable questions were wrongly declined 4 of 26 times, down from 7 of 27. The flags are pattern-based, so new phrasings can still get through.
 - **The checker is a model, so it varies.** It used to reject correct sentences whose paragraph names a form only by cross-reference ("the disclosures required under paragraph (f)(1)(i)" instead of "Closing Disclosure"). It now sees each passage's headings and the forms that part of the section refers to. That took the correct rule from 4/5 to 5/5 accepted in repeated live checks, while both misattributions stayed rejected 0/5. Across the eval, removals fell from 15 to 7, most of them fair. Results are single runs with a varying writer. Next: one writer retry using the checker's reasons.
 - **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract.
-- **A measured side channel.** BM25 counts term rarity over every chunk, restricted ones included. No restricted text leaks, but the *order* of public results can shift: across 74 questions, the public top 8 differed from an index without the non-public documents for 3 questions (hybrid + rerank) and 13 (BM25 alone). The fix is a separate index per access class.
 - **Not built yet:** an MCP server. The red-team writer is scripted, so it tests what retrieval hands over, not how a live model behaves; a model cannot reveal a passage it was never sent.
 
 ## What is real and what is synthetic

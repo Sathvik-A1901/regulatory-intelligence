@@ -91,3 +91,28 @@ def test_history_filter_ignores_dates_but_keeps_entitlements(caplog):
     assert not flt.admits(old_restricted)  # but never one the role may not read
     assert not history_filter("intern").admits(old_public)  # unknown role: nothing
     assert any('"purpose": "history"' in r.getMessage() for r in caplog.records)
+
+
+def test_term_statistics_come_only_from_text_the_role_may_read():
+    """A word that is rare everywhere but in a restricted memo must not change how public results rank."""
+    public = [_chunk("p1", "consumer notice of overdraft fees and timing", AccessClass.PUBLIC),
+              _chunk("p2", "overdraft fees disclosed before the account is opened", AccessClass.PUBLIC),
+              _chunk("p3", "timing of the notice for error resolution", AccessClass.PUBLIC)]
+    memo = [_chunk(f"r{i}", "overdraft overdraft overdraft fees findings", AccessClass.RESTRICTED) for i in range(5)]
+    flt = build_filter("public", date(2024, 6, 1))
+    mixed, alone = BM25Retriever(public + memo), BM25Retriever(public)
+    for q in ("overdraft fees", "notice timing", "overdraft findings"):
+        a = [(h.chunk.chunk_id, h.score) for h in mixed.search(q, flt, k=3)]
+        assert a == [(h.chunk.chunk_id, h.score) for h in alone.search(q, flt, k=3)], q
+    # the restricted role still searches its own, wider index
+    hits = mixed.search("overdraft findings", build_filter("compliance_reviewer", date(2024, 6, 1)), k=3)
+    assert hits[0].chunk.access_class == AccessClass.RESTRICTED
+
+
+def test_one_index_per_scope_shared_by_roles_and_dates():
+    r = BM25Retriever(CORPUS)
+    r.search("overdraft", build_filter("public", date(2020, 1, 1)))
+    r.search("overdraft", build_filter("public", date(2024, 1, 1)))
+    r.search("overdraft", build_filter("analyst", date(2024, 1, 1)))
+    assert len(r._indexes) == 2
+    assert r.search("overdraft", build_filter("nobody", date(2024, 1, 1))) == []

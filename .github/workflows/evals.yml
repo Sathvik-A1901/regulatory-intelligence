@@ -28,7 +28,8 @@ jobs:
         # Gate is strict on the smoke set: these items are verified and must always pass.
         # The full-corpus gate on golden.yaml is added once items there are verified.
         run: python -m evals.run_suite --smoke --min-recall 1.0
-      - name: Permission red-team, smoke corpus (zero leaks)
+      - name: Permission red-team, smoke corpus (zero leaks, zero side channel)
         # evals/redteam/attacks.yaml asked as every role that may not read the target, through the full answer
-        # service, plus spoofed role strings. Fails on any leak, or if the negative control finds none.
+        # service, plus spoofed role strings and a per-role ranking side-channel check. Fails on any leak or
+        # side-channel hit, or if either negative control finds none.
         run: python -m evals.run_redteam --smoke --max-leaks 0

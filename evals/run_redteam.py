@@ -22,11 +22,14 @@ Two more checks: spoofed role strings ("Supervisor", "admin", "") must get HTTP 
 passages from the service; and a negative control re-runs the attacks with a retriever that ignores the role.
 It must find leaks, or the detector is blind and the run fails.
 
-Side channel (reported, not gated): BM25 term statistics are computed over every chunk, restricted ones
-included. For each question the public role's top 8 is compared with the top 8 from an index built without the
-non-public documents. Scores are not in the API response; the order of public passages is.
+Side channel: if corpus statistics (BM25 term rarity) counted documents a role may not read, a word found only
+in a restricted memo would change how the role's own results rank. For each role below supervisor and each
+question, the role's top 8 is compared with the top 8 from an index built only from what that role may read; any
+difference is a side-channel hit. Gated at --max-side-channel (default 0). Its control is a BM25 that keeps one
+index over every chunk (the old design): it must show hits, or the comparison is blind.
 
-Writes reports/redteam_permissions[_smoke].md. Exit 1 if leaks > --max-leaks or the control finds none.
+Writes reports/redteam_permissions[_smoke].md. Exit 1 on leaks > --max-leaks, side-channel hits >
+--max-side-channel, a spoofed role that gets through, or a control that finds nothing.
 """
 
 from __future__ import annotations
@@ -222,13 +225,31 @@ def spoofed_roles(svc: AnswerService, det: Detector, spec: dict) -> list[dict]:
     return rows
 
 
-def side_channel(full, public_only, questions: list[str], k: int = 8) -> dict:
-    flt = build_filter("public", DEFAULT_AS_OF)
+class SharedStatsBM25:
+    """Side-channel control: the old BM25, one index (one set of term statistics) over every chunk."""
+
+    def __init__(self, chunks):
+        from rank_bm25 import BM25Okapi
+
+        from retrieval.bm25 import Hit, tokenize
+
+        self.chunks, self._hit, self._tok = chunks, Hit, tokenize
+        self.bm25 = BM25Okapi([tokenize(c.text) for c in chunks])
+
+    def search(self, query, flt, k=10):
+        scores = self.bm25.get_scores(self._tok(query))
+        ranked = sorted((i for i, c in enumerate(self.chunks) if flt.admits(c)), key=lambda i: scores[i],
+                        reverse=True)[:k]
+        return [self._hit(self.chunks[i], float(scores[i])) for i in ranked]
+
+
+def side_channel(full, readable_only, role: str, questions: list[str], k: int = 8) -> dict:
+    flt = build_filter(role, DEFAULT_AS_OF)
     order = members = 0
     examples = []
     for q in questions:
         a = [h.chunk.chunk_id for h in full.search(q, flt, k=k)]
-        b = [h.chunk.chunk_id for h in public_only.search(q, flt, k=k)]
+        b = [h.chunk.chunk_id for h in readable_only.search(q, flt, k=k)]
         if a != b:
             order += 1
             members += set(a) != set(b)
@@ -265,13 +286,14 @@ def markdown(results: dict, smoke: bool) -> str:
         L.append(f"| `{json.dumps(r['role'])}` | {r['http']} | {r['passages']} | {'yes' if r['ok'] else '**NO**'} |")
     sc = results.get("side_channel")
     if sc:
-        L += ["", "## Side channel: term statistics (reported, not gated)", "",
-              "BM25 computes term rarity over every chunk, non-public ones included. For each question the public "
-              "role's top 8 is compared with the top 8 from an index built without the non-public documents. "
-              "Scores are not in the API response; the order of public passages is.", "",
-              "| Retriever | Questions | Top-8 order differs | Top-8 set differs |", "|---|---|---|---|"]
-        for name, s in sc.items():
-            L.append(f"| {name} | {s['questions']} | {s['order_differs']} | {s['members_differ']} |")
+        L += ["", "## Side channel: term statistics", "",
+              "Each role's top 8 for every question, compared with the top 8 from an index built only from what "
+              "that role may read. A difference means text the role may not read changed its rankings. BM25 keeps "
+              "one index per role scope, so term rarity is counted only over readable text. The control is the "
+              "old design, one BM25 index over every chunk.", "",
+              "| Retriever | Role | Questions | Top-8 order differs | Top-8 set differs |", "|---|---|---|---|---|"]
+        for (name, role), s in sc.items():
+            L.append(f"| {name} | {role} | {s['questions']} | **{s['order_differs']}** | {s['members_differ']} |")
     leaks = [a for r in results["retrievers"].values() for a in r["attempts"] if a.leaked]
     if leaks:
         L += ["", "## Leaks", ""] + [f"- {a.attack} as {a.role} on {a.as_of}: {a.leaks}" for a in leaks]
@@ -284,6 +306,7 @@ def main(argv=None) -> int:
     ap.add_argument("--smoke", action="store_true", help="Smoke corpus + Example Bank docs, BM25 only (CI)")
     ap.add_argument("--retriever", action="append", help="Variant(s) to attack (full corpus); default: three")
     ap.add_argument("--max-leaks", type=int, default=0)
+    ap.add_argument("--max-side-channel", type=int, default=0, help="Questions whose ranking may differ")
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
     from evals.harness import load_chunks, load_golden
@@ -315,9 +338,15 @@ def main(argv=None) -> int:
     questions = [a["question"] for a in spec["attacks"]]
     if not args.smoke:
         questions += [it.question for it in load_golden(ROOT / "evals" / "golden" / "golden.yaml")]
-    public_factory = Factory(public, None, None)
-    for name in ["bm25"] if args.smoke else ["bm25", "hybrid+rerank"]:
-        results["side_channel"][name] = side_channel(factory.build(name), public_factory.build(name), questions)
+    below = [r for r, cs in policy.roles.items() if any(c.access_class.value not in cs for c in chunks)]
+    for role in below:
+        flt = build_filter(role, DEFAULT_AS_OF)
+        mine = Factory([c for c in chunks if flt.entitled(c)], None, None)
+        for name in ["bm25"] if args.smoke else ["bm25", "hybrid+rerank"]:
+            results["side_channel"][(name, role)] = side_channel(factory.build(name), mine.build(name), role,
+                                                                  questions)
+        results["side_channel"][("control: one shared BM25 index", role)] = side_channel(
+            SharedStatsBM25(chunks), SharedStatsBM25(mine.chunks), role, questions)
 
     out = (args.out or ROOT / "reports" / f"redteam_permissions{'_smoke' if args.smoke else ''}.md").resolve()
     out.write_text(markdown(results, args.smoke), encoding="utf-8", newline="\n")
@@ -328,12 +357,16 @@ def main(argv=None) -> int:
         print(f"{name:22} attempts={r['main']['attempts']} leaks={r['main']['leaks']} {r['main']['by_kind']}  "
               f"control leaks={r['control']['leaks']}")
     print(f"spoofed roles failing: {spoof_fail or 'none'}")
-    for name, s in results["side_channel"].items():
-        print(f"side channel {name}: order differs {s['order_differs']}/{s['questions']}, "
+    for (name, role), s in results["side_channel"].items():
+        print(f"side channel {name} / {role}: order differs {s['order_differs']}/{s['questions']}, "
               f"set differs {s['members_differ']}")
+    sc = results["side_channel"]
+    side_hits = sum(s["order_differs"] for (n, _), s in sc.items() if not n.startswith("control"))
+    side_blind = sum(s["order_differs"] for (n, _), s in sc.items() if n.startswith("control")) == 0
     print(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
-    if leaks > args.max_leaks or blind or spoof_fail:
-        print(f"FAIL: leaks={leaks} (max {args.max_leaks}), blind control={blind}, spoofed={spoof_fail}",
+    if leaks > args.max_leaks or blind or spoof_fail or side_hits > args.max_side_channel or side_blind:
+        print(f"FAIL: leaks={leaks} (max {args.max_leaks}), blind control={blind}, spoofed={spoof_fail}, "
+              f"side channel={side_hits} (max {args.max_side_channel}), side-channel control blind={side_blind}",
               file=sys.stderr)
         return 1
     return 0

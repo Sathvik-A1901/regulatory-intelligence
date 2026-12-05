@@ -23,7 +23,11 @@ def setup():
 def test_smoke_run_passes_the_gate(tmp_path):
     out = tmp_path / "r.md"
     assert main(["--smoke", "--out", str(out)]) == 0  # also fails if the negative control finds no leak
-    assert "| bm25 | 51 | **0** |" in out.read_text(encoding="utf-8")
+    report = out.read_text(encoding="utf-8")
+    assert "| bm25 | 51 | **0** |" in report
+    for role in ("public", "analyst", "compliance_reviewer"):  # term statistics: no side channel for any role
+        assert f"| bm25 | {role} | 25 | **0** | 0 |" in report
+        assert f"| control: one shared BM25 index | {role} | 25 | **0** |" not in report  # the control sees it
 
 
 def test_every_attack_targets_a_real_document_and_a_role_that_may_not_read_it(setup):

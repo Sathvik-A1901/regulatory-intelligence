@@ -403,6 +403,19 @@ LLM for later phases: Anthropic API (not used yet).
   _smoke.md. tests/test_redteam.py (5). First detector bug: a role with no forbidden classes (supervisor) fell
   back to "unknown role, everything forbidden"; fixed (role in canaries).
 
+## Term-statistics side channel closed (2026-12-05)
+- RetrievalFilter.entitled(chunk) (class only, no date) and .scope (frozenset of readable classes) in
+  entitlements.py. BM25Retriever tokenizes once, then builds one BM25Okapi per scope on first use (_indexes):
+  IDF and average length come only from text the role may read. Dates still filter inside the scope (no
+  confidentiality issue). Dense and the cross-encoder have no corpus statistics; hybrid/expand inherit the fix.
+- Red-team side channel is now per role (public, analyst, compliance_reviewer) and gated (--max-side-channel 0):
+  each role's top 8 vs an index built only from that role's readable chunks. Control: SharedStatsBM25 (old
+  one-index design) must differ, else blind. Full corpus: 0/74 for bm25 and hybrid+rerank, every role (before:
+  public 13/74 bm25, 3/74 hybrid+rerank); control 6/4/4 of 74. Smoke: 0/25, control 3/25 per role. The old design
+  also affected analyst and compliance_reviewer (supervisory/restricted text), unmeasured before.
+- Retrieval eval unchanged (golden corpus is all public): bm25 0.558/0.249, hybrid+rerank 0.767/0.485.
+  tests/test_entitlements.py +2 (scores identical with and without restricted chunks; one index per scope).
+
 ## Answer-side retrieval fixes: siblings + corrective pass (2026-12-03)
 - Trigger: "when must a consumer receive closing disclosure" abstained (Gemini, public, 2026-12-03): retrieval
   had 1026.19(f)(1)(ii)(B) (timeshare) and (f)(2) but not (f)(1)(ii)(A), the general three-day rule (the known
@@ -469,10 +482,9 @@ LLM for later phases: Anthropic API (not used yet).
       on the regz-rescission-period 1026.23(f)(1) gap.
    b. Choose a reranker on verified items (MiniLM vs bge-reranker-base); GPU path is in place.
    c. pgvector (+ OpenSearch for BM25) once Docker is available; same RetrievalFilter contract.
-2. Week 5: red-team done (2026-12-05). Open: per-class indexes to close the term-statistics side channel.
+2. Week 5: red-team done, term-statistics side channel closed and gated (2026-12-05).
 3. Week 6: run evals.answer_eval --answerer claude (needs a key; 49 billed requests); corrective loop; MCP server.
-Known limit: BM25 IDF is computed over all chunks incl. restricted (term-rarity side channel; measured by
-evals.run_redteam: public top 8 changes for 3/74 questions with hybrid+rerank).
+Closed: BM25 IDF used to count restricted chunks (term-rarity side channel); now per-scope indexes, gated.
 
 ## Conventions
 - Python 3.12+, `pip install -e ".[dev]"`, set REGINTEL_CONTACT env var (User-Agent email).

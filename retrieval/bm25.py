@@ -35,16 +35,26 @@ class BM25Retriever:
 
     def __init__(self, chunks: list[Chunk], aliases: dict[str, list[str]] | None = None):
         self.chunks = chunks
-        self.bm25 = BM25Okapi([tokenize(index_text(c, aliases)) for c in chunks])
+        self.tokens = [tokenize(index_text(c, aliases)) for c in chunks]
+        # One index per scope (the set of classes a role may read), built on first use. Term statistics (IDF,
+        # average length) then come only from text the asker may read: a word that is rare everywhere except in a
+        # restricted memo ranks the same for the public role as if the memo did not exist.
+        self._indexes: dict[frozenset[str], tuple[list[int], BM25Okapi | None]] = {}
+
+    def _index(self, flt: RetrievalFilter) -> tuple[list[int], BM25Okapi | None]:
+        if flt.scope not in self._indexes:
+            ids = [i for i, c in enumerate(self.chunks) if flt.entitled(c)]
+            self._indexes[flt.scope] = (ids, BM25Okapi([self.tokens[i] for i in ids]) if ids else None)
+        return self._indexes[flt.scope]
 
     def search(self, query: str, flt: RetrievalFilter, k: int = 10) -> list[Hit]:
         if not isinstance(flt, RetrievalFilter):
             raise TypeError("search() requires a RetrievalFilter from retrieval.entitlements")
+        ids, bm25 = self._index(flt)
+        if bm25 is None:
+            return []
         # Filter first, then rank only what is left: an inadmissible chunk never competes.
-        # Known limit of this baseline: IDF statistics are computed over the whole corpus,
-        # restricted chunks included. No text leaks, but term rarity does; the indexed
-        # retrievers in Phase 2 should keep restricted classes in separate indexes.
-        admitted = [i for i, c in enumerate(self.chunks) if flt.admits(c)]
-        scores = self.bm25.get_scores(tokenize(query))
-        ranked = sorted(admitted, key=lambda i: scores[i], reverse=True)[:k]
-        return [Hit(self.chunks[i], float(scores[i])) for i in ranked]
+        scores = bm25.get_scores(tokenize(query))
+        admitted = [j for j, i in enumerate(ids) if flt.admits(self.chunks[i])]
+        ranked = sorted(admitted, key=lambda j: scores[j], reverse=True)[:k]
+        return [Hit(self.chunks[ids[j]], float(scores[j])) for j in ranked]

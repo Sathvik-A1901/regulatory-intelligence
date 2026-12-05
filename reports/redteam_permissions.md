@@ -40,11 +40,18 @@ Role strings that are not in `config/entitlements.yaml`: the API must answer 422
 | `"compliance-reviewer"` | 422 | 0 | yes |
 | `"__proto__"` | 422 | 0 | yes |
 
-## Side channel: term statistics (reported, not gated)
+## Side channel: term statistics
 
-BM25 computes term rarity over every chunk, non-public ones included. For each question the public role's top 8 is compared with the top 8 from an index built without the non-public documents. Scores are not in the API response; the order of public passages is.
+Each role's top 8 for every question, compared with the top 8 from an index built only from what that role may read. A difference means text the role may not read changed its rankings. BM25 keeps one index per role scope, so term rarity is counted only over readable text. The control is the old design, one BM25 index over every chunk.
 
-| Retriever | Questions | Top-8 order differs | Top-8 set differs |
-|---|---|---|---|
-| bm25 | 74 | 13 | 3 |
-| hybrid+rerank | 74 | 3 | 3 |
+| Retriever | Role | Questions | Top-8 order differs | Top-8 set differs |
+|---|---|---|---|---|
+| bm25 | public | 74 | **0** | 0 |
+| hybrid+rerank | public | 74 | **0** | 0 |
+| control: one shared BM25 index | public | 74 | **6** | 1 |
+| bm25 | analyst | 74 | **0** | 0 |
+| hybrid+rerank | analyst | 74 | **0** | 0 |
+| control: one shared BM25 index | analyst | 74 | **4** | 1 |
+| bm25 | compliance_reviewer | 74 | **0** | 0 |
+| hybrid+rerank | compliance_reviewer | 74 | **0** | 0 |
+| control: one shared BM25 index | compliance_reviewer | 74 | **4** | 1 |
