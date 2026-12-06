@@ -1,0 +1,21 @@
+# Keep the image small and secrets out of it. Note: data/processed is gitignored but IS needed (see Dockerfile).
+.env
+.env.*
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+data/raw
+data/processed/units
+data/processed/embeddings/*.npy
+docs
+tests
+reports
+assets
+demo
+mcp_server
+evals/results
+# A stray local file (it may hold a key): never upload it.
+Untitled

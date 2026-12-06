@@ -1,0 +1,22 @@
+# Files gcloud run deploy --source does not upload (same as .dockerignore). Without this file gcloud would use
+# .gitignore and leave out data/processed, which the image needs. Keep .env out: keys go in Secret Manager.
+.env
+.env.*
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+data/raw
+data/processed/units
+data/processed/embeddings/*.npy
+docs
+tests
+reports
+assets
+demo
+mcp_server
+evals/results
+# A stray local file (it may hold a key): never upload it.
+Untitled

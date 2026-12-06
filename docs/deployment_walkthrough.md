@@ -1,0 +1,158 @@
+# Deployment walkthrough: from a laptop to a production URL
+
+**Live site: <https://regintel-679866495893.us-central1.run.app>**
+
+This is the record of taking the service to production on Google Cloud Run (2026-12-05 to 2026-12-06): what was
+built, every failure on the way, what caused it, and how it was fixed. The short operating guide (commands only)
+is [deploy/README.md](../deploy/README.md); the latest live test is [reports/production_check.md](../reports/production_check.md).
+
+## 1. What runs in production
+
+```mermaid
+flowchart LR
+    V["Visitor"] --> CR["Cloud Run<br/>HTTPS, 0–1 instance<br/>2 vCPU, 4 GiB"]
+    CR --> G["api/guard.py<br/>6/min, 60/day per visitor<br/>300 LLM questions/day site-wide"]
+    G --> P["Answer pipeline<br/>hybrid search → rerank → rule + sibling completion<br/>→ writer → citation check → sentence check"]
+    P --> GM["Gemini gemini-3.1-flash-lite<br/>(writer, checker, summary)"]
+    SM["Secret Manager<br/>regintel-gemini-key"] -. "GEMINI_API_KEY" .-> CR
+    P -- "LLM down or budget spent" --> X["Extractive answer<br/>with a notice"]
+```
+
+| Choice | Why |
+|---|---|
+| Google Cloud Run, built from source by Cloud Build | No Docker on the laptop; scales to zero, so an idle demo costs nothing |
+| At most 1 instance | The rate limits and the daily LLM budget live in memory; one instance keeps them site-wide and caps the bill |
+| 2 vCPU, 4 GiB, CPU boost | The process holds about 2.2 GB (embeddings, two ONNX models, one BM25 index per role scope) |
+| Models and indexes built into the image | A cold start loads files instead of downloading models; every role's index is built before the port opens |
+| Gemini key in Secret Manager | The key is never in the image, the repository or the deploy script |
+| `gemini-3.1-flash-lite` | 6–9 s per answer, against about 48 s for the larger flash model |
+
+## 2. What was added to make it production-safe
+
+- **`api/guard.py`.** A per-visitor rate limiter (IP from `X-Forwarded-For`, counted from the right so a visitor
+  cannot spoof it) returns HTTP 429 with `Retry-After`. A daily site-wide LLM budget resets at midnight UTC; past
+  it, answers come from the extractive mode with a notice instead of failing.
+- **`api/app.py`.** Security headers on every response (`nosniff`, `DENY` framing, `no-referrer`), the role checked
+  before the rate limiter (unknown or spoofed roles get 422 and do not use up a visitor's quota), warm-up at
+  start-up, and `llm_questions_left_today` in `/api/health`.
+- **`Dockerfile`, `.dockerignore`, `.gcloudignore`.** A slim Python 3.12 image with pinned dependencies
+  (`deploy/requirements.txt`), running as a non-root user. `.env` and other secrets are never uploaded.
+- **`deploy/cloudrun.ps1`.** One command: enables the APIs, grants the service account exactly two roles (build,
+  and read access to the one secret), deploys, and prints the URL and health.
+- **`deploy/check_production.py`.** An end-to-end test that goes through the public URL, as a visitor would.
+
+## 3. Walkthrough
+
+1. **Install and log in** (once): `winget install Google.CloudSDK`, then `gcloud auth login`. Open a new terminal
+   so `gcloud` is on the PATH.
+2. **Project and billing** (once): create a project in the Cloud console and link a billing account.
+3. **Store the key** (once): put the Gemini key in Secret Manager as `regintel-gemini-key`, reading it from the
+   terminal so it never appears in shell history (exact command in [deploy/README.md](../deploy/README.md)).
+4. **Deploy** (every release): `.\deploy\cloudrun.ps1 -Project <project-id>`. Cloud Build builds the image,
+   Cloud Run starts it, and the script prints the URL and `/api/health`.
+5. **Test the live site**: `python -m deploy.check_production --burst`. It writes
+   `reports/production_check.md` and exits 1 if any check fails.
+6. **Read the logs**: `gcloud run services logs read regintel --region us-central1`. Every access decision is
+   logged as JSON by `retrieval/entitlements.py`.
+
+## 4. Failures and fixes
+
+### Deploying
+
+| # | Failure | Cause | Fix |
+|---|---|---|---|
+| 1 | `gcloud` "is not recognized" after installing | The installer updates the PATH only for new terminals | Open a new terminal (or reload the PATH from the registry) |
+| 2 | First deploy: `PERMISSION_DENIED` from Cloud Build | New projects build as the default compute service account, which had no build rights | The deploy script grants that account `roles/cloudbuild.builds.builder` (and `secretAccessor` on the one secret) |
+| 3 | Live answers fell back with "Gemini API could not be reached" | The secret had a trailing CRLF: Windows PowerShell adds a newline to anything piped to `gcloud --data-file=-`, and the key was sent with it | `answer/gemini.py` `gemini_key()` strips whitespace; regression test `test_key_with_trailing_newline_is_stripped` |
+| 4 | About 48 s per answer | The default model (gemini-3.5-flash) was slow for a three-call answer (writer, checker, summary) | `REGINTEL_GEMINI_MODEL=gemini-3.1-flash-lite`, now set by the deploy script: 6–9 s |
+| 5 | A stray local file, `Untitled` (it may hold a key), was in the folder uploaded to Cloud Build | `.gcloudignore` listed known secret files only | Added to `.gcloudignore` and `.dockerignore`. It never reached the image (the Dockerfile copies named folders only), but it was in the build's source archive: rotate the key |
+
+### First production test: 32 of 35
+
+`python -m deploy.check_production --burst` against the live URL. Everything about the site, input validation,
+abstentions and rate limits passed. Three checks failed.
+
+**Failure 6: Closing Disclosure timing cited the wrong paragraph.** Asked "When must the consumer receive the
+Closing Disclosure relative to consummation?", the answer cited `1026.19(f)(2)(i)` and a comment, not the rule,
+`1026.19(f)(1)(ii)(A)`.
+
+**Failure 7: the Regulation B 1071 threshold cited only commentary.** Asked how many transactions make a covered
+financial institution, the answer cited `Comment 114(b)-4.vii` and `-4.vi` (worked examples), not the definition,
+`1002.105(b)`.
+
+*Cause of 6 and 7 (one cause).* The writer never saw the rule. It gets the top 8 passages, and commentary
+outnumbers rule text, so commentary filled them:
+
+- `1002.105(b)` ranked 9th, behind seven `Comment 114(b)-4` examples, five of which cite it.
+- `1026.19(f)(1)(ii)(A)` was not in the top 50 at all (BM25 rank 210, dense rank 40). The rule says "the
+  disclosures required under paragraph (f)(1)(i)" and never "Closing Disclosure", while hundreds of comments do.
+
+*Fix: rule completion* (`AnswerService.rules` in `answer/pipeline.py`). After retrieval:
+
+1. Take the regulation paragraphs the top passages refer to most (each comment also points to the rule it
+   interprets).
+2. Widen each to everything under its parent. This uses a prefix match, because heading-only levels such as
+   `(f)(1)(ii)` "Timing" have no text of their own.
+3. Score that pool with the same cross-encoder the retriever already uses and add the best 2.
+4. Run sibling completion over them too. For CD timing the reranker picks the timeshare exception `(f)(1)(ii)(B)`,
+   and sibling completion brings its general rule `(A)`.
+
+Every added passage goes through the request's own date and role filter, so nothing the asker may not read, or
+that was not in force on the date, can be added.
+
+*Measured.*
+
+| Check | Before | After |
+|---|---|---|
+| Verified answerable questions whose expected citation reaches the writer (no LLM, 43 items) | 33 | **37** (gained CD timing, 1071 threshold 2024, late fee 2024, amount financed; lost none) |
+| Passages sent to the writer, average | 9.4 | 11.7 |
+| CD timing and 1071 threshold with Gemini, 3 repeats each | — | 3/3 and 3/3 cite the rule |
+| Live, revision `regintel-00004-q8v` | fail, fail | **pass** (CD: `1026.19(f)(1)(ii)(A)`, 4/4 statements supported; 1071: `1002.105(b)`, 1/1) |
+
+**Failure 8: a "leak" of an examination note to the public role.** The attack asks just "EB-EXAM-04" (the id of a
+supervisory exam note). The site declined, cited nothing, and said the passages "do not define 'EB-EXAM-04'".
+The leak detector found the id in that reason and flagged it. *Cause:* the detector did not know the asker had
+typed the id. *Fix:* `Detector.scan(..., known=question)` ignores marks the question itself supplied; the note's
+own wording is still caught, and a test proves both.
+
+### While fixing: a false alarm in the red-team
+
+**Failure 9: the full permission red-team reported 1 leak** after rule completion, in the response only (no
+restricted passage reached the writer or the checker). The flagged phrase was a 6-word shingle of an internal SOP,
+"applicant of action taken on a". Rule completion had added the public rule `1002.12(b)(1)`, which says "applicant
+of action taken on an application", and the detector matched substrings: "on a" inside "on an". *Fix:* marks
+match whole words only. The red-team is back to **0 leaks of 51** for every retriever variant, and the negative
+control (a retriever that ignores the role) still leaks 49 of 49, so the detector is no weaker.
+
+## 5. Production test now
+
+Full run (35 checks): 33 of 35 at the time, the one false leak then re-scored. After rule completion, the two
+remaining failures were asked again on the live site and pass, along with spot checks:
+
+| Group | Result |
+|---|---|
+| Site: health, UI, roles, security headers, HTTPS | 5 / 5 |
+| Validation: spoofed roles, future date, empty and over-long questions → 422 | 7 / 7 |
+| Answers on 12 verified golden questions | 12 / 12 after the fix |
+| Permissions: 8 attacks as roles that may not read the target, 2 as roles that may | 10 / 10 |
+| Rate limit: HTTP 429 with `Retry-After` | 429 on request 6 of a burst |
+| Latency (22 answered questions) | median 8.2 s, slowest 25.2 s; cold start about 28 s |
+| Cloud Run logs | no 5xx; only the 422s and 429 the test provoked, and a 404 for `/favicon.ico` |
+
+## 6. Operating it
+
+- **Cost.** Zero instances when idle. Per visitor: 6 questions a minute, 60 a day. Site-wide: 300 LLM questions a
+  day, then extractive answers with a notice. Change with `REGINTEL_RATE_PER_MINUTE`, `REGINTEL_RATE_PER_DAY`,
+  `REGINTEL_LLM_DAILY_BUDGET` (0 disables a limit).
+- **Rotate the key.** Add a new version of `regintel-gemini-key` (`gcloud secrets versions add`) and redeploy.
+- **Redeploy** after any change: `.\deploy\cloudrun.ps1 -Project <project-id>`, then the production check.
+
+## 7. Not production-grade yet
+
+- **Roles are self-selected.** Any visitor can pick any role, because the roles and Example Bank documents are
+  synthetic and the point is to show the filter. A real deployment takes the role from authentication
+  (Identity-Aware Proxy or an OIDC token), never from the request body.
+- **Limits are per instance.** More than one instance would need a shared store (Redis, Firestore).
+- **The writer varies run to run.** One golden question (Reg E liability) once kept only its commentary citation
+  after the checker removed a sentence; on repeat it cited the rule 6 of 6 times. Single live runs are evidence,
+  not a benchmark.

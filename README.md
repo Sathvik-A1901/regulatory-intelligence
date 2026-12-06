@@ -1,5 +1,7 @@
 # Regulatory Intelligence
 
+**Live demo: <https://regintel-679866495893.us-central1.run.app>** (Google Cloud Run; the first question after an idle period can take 20–30 s while an instance starts). How it was deployed, what broke and how it was fixed: [deployment walkthrough](docs/deployment_walkthrough.md). Latest live test: [production check](reports/production_check.md).
+
 **Ask what a lending regulation required on a given date. Get the exact clause that said so, drawn only from documents your role may read, with every sentence checked against its source.**
 
 A retrieval-augmented question-answering service over three CFPB regulations: Regulation Z (Truth in Lending), Regulation B (Equal Credit Opportunity) and Regulation E (Electronic Fund Transfers). The corpus holds **every version in force since January 2017**: 13,309 clause-level chunks with exact citations.
@@ -46,7 +48,7 @@ The sentence check did not. Its verdict: unsupported, because the passage "refer
 flowchart LR
     Q["Question<br/>+ as-of date<br/>+ role"] --> F["Entitlement + date filter<br/><i>retrieval/entitlements.py</i>"]
     F --> R["Hybrid search<br/>BM25 + dense, RRF<br/>→ cross-encoder rerank"]
-    R --> S["Complete siblings<br/>(rule next to its exception)"]
+    R --> S["Complete rules + siblings<br/>(the rule the commentary cites,<br/>next to its exception)"]
     S --> W["LLM writer<br/>in effect [S#] · previously [P#]"]
     W -- "abstains: missing passage" --> L["One corrective lookup<br/>(same filter)"]
     L --> W
@@ -58,7 +60,8 @@ flowchart LR
 1. **Every version, not just today's.** `ingest/` pulls every dated version of every section from the eCFR versioner API (cached permanently, so re-runs only fetch new dates). It parses the six-level CFR paragraph hierarchy into exact citations such as `1026.19(e)(1)(iii)(A)` or `Comment 19(e)(1)(iii)-1.i`, and links each change to the Federal Register rule that made it.
 2. **Each chunk gets an in-force window.** A paragraph that never changed is one chunk with one long window. A changed paragraph is closed on the amendment date and points to its successor.
 3. **Filter first, in one place.** `retrieval/entitlements.py` turns *who* and *as of when* into a sealed filter, the only kind a retriever accepts, and logs every decision. Tests fail the build if any other retrieval code reads access or date fields.
-4. **Answer, then verify.** The writer (Claude or Gemini; with no API key, an extractive mode that quotes the top passages) must cite the passages it was given. Two checks follow, and the answer is withheld if nothing survives them.
+4. **Rules, not just commentary.** Commentary far outnumbers rule text and often outranks it. After retrieval, the regulation paragraphs the top passages cite are scored by the same reranker, and the best two are added, with their rule/exception siblings, through the same filter.
+5. **Answer, then verify.** The writer (Claude or Gemini; with no API key, an extractive mode that quotes the top passages) must cite the passages it was given. Two checks follow, and the answer is withheld if nothing survives them.
 
 ## Results
 
@@ -75,6 +78,8 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 | Abstention accuracy | 0.898 |
 | Answerable questions wrongly declined | 3 of 43 |
 | Citation recall / precision | 0.775 / 0.475 (extractive baseline: 0.500 / 0.256) |
+| Expected citation reaches the writer (43 answerable, no LLM) | **37 of 43** with rule completion (33 without; none lost) |
+| Live site, end-to-end check through the public URL | 35 checks; after the fixes below, all pass ([report](reports/production_check.md)) |
 | Reranking latency, CPU → GPU | 2,282 → 139 ms per query, identical rankings |
 
 Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). They were measured before the out-of-scope fix below; a full re-run is pending Gemini quota. Red-team: [report](reports/redteam_permissions.md). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
@@ -100,6 +105,8 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 - **The golden set is small (49).** The target is around 200, with more as-of pairs and abstentions.
 - **Out-of-scope questions used to slip through.** Deposit insurance was answered "$250,000" from a sample disclosure in Reg E commentary. HMDA reporting was answered from Reg B commentary that describes Regulation C. Both are now marked and declined. In a repeated test (15 scope-sensitive questions, 3 asks each), out-of-scope questions were declined 16 of 16 times, up from 14 of 18. Answerable questions were wrongly declined 4 of 26 times, down from 7 of 27. The flags are pattern-based, so new phrasings can still get through.
 - **The checker is a model, so it varies.** It used to reject correct sentences whose paragraph names a form only by cross-reference ("the disclosures required under paragraph (f)(1)(i)" instead of "Closing Disclosure"). It now sees each passage's headings and the forms that part of the section refers to. That took the correct rule from 4/5 to 5/5 accepted in repeated live checks, while both misattributions stayed rejected 0/5. Across the eval, removals fell from 15 to 7, most of them fair. Results are single runs with a varying writer. Next: one writer retry using the checker's reasons.
+- **Production found two citation misses.** On the live site, the Closing Disclosure timing and 1071 threshold questions cited commentary, because commentary filled all the writer's passages. Rule completion fixed both: they pass on the live site and cited the rule in 3 of 3 local repeats each. The full story, with the deployment failures, is in the [deployment walkthrough](docs/deployment_walkthrough.md).
+- **The live site lets visitors pick a role.** The roles and Example Bank documents are synthetic; a real deployment would take the role from authentication.
 - **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract.
 - **Not built yet:** an MCP server. The red-team writer is scripted, so it tests what retrieval hands over, not how a live model behaves; a model cannot reveal a passage it was never sent.
 
@@ -124,6 +131,8 @@ python -m venv .venv; .venv\Scripts\activate
 pip install -e ".[dev,api,retrieval]"
 python -m api            # UI at http://127.0.0.1:8000  ·  POST /api/ask {"question", "as_of", "role"}
 ```
+
+It is deployed at <https://regintel-679866495893.us-central1.run.app>. To deploy your own copy (Google Cloud Run, with per-visitor rate limits and a daily LLM budget), see [deploy/README.md](deploy/README.md) and the [deployment walkthrough](docs/deployment_walkthrough.md); `python -m deploy.check_production --burst` tests a live URL end to end.
 
 To use an LLM, put `GEMINI_API_KEY=...` or `ANTHROPIC_API_KEY=...` in a local `.env` file. It is git-ignored; see `.env.example`. `REGINTEL_ANSWERER=claude|gemini|ollama|extractive` forces a writer. `ollama` runs a local model (`ollama pull llama3`, then `REGINTEL_OLLAMA_MODEL=llama3`), with no key and no quota, but weaker answers. The UI's example buttons run the demos above. `python -m demo.run_demo` runs them from the terminal.
 
@@ -160,7 +169,9 @@ retrieval/       entitlements.py (the only place a filter is built), bm25, dense
 answer/          pipeline.py (retrieve → write → check), verify.py (sentence check),
                  llm.py / gemini.py / ollama.py (writers), scope.py (sample wording, other laws),
                  explain.py (summary), internal_docs.py
-api/             FastAPI service and the single-page UI (api/static/index.html)
+api/             FastAPI service, the single-page UI (api/static/index.html), guard.py (rate limits, LLM budget)
+deploy/          Cloud Run deploy script and steps, check_production.py (live end-to-end test); Dockerfile at the root
+docs/            deployment_walkthrough.md (how it was deployed, every failure and fix)
 evals/           golden set (golden/), red-team attacks (redteam/), retrieval, answer and permission evals,
                  parse audit, golden-set checks
 reports/         generated eval and audit reports

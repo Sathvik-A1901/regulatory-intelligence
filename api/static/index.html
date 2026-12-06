@@ -165,7 +165,7 @@ async function ask(role) {
   try {
     r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch (err) {  // no response at all: the server is not running or not reachable
-    throw new Error(`Can't reach the API at ${location.origin}. Is the server running? Start it with python -m api.`);
+    throw new Error(`Can't reach the API at ${location.origin}. Check your connection and try again; locally, start it with python -m api.`);
   }
   const a = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof a.detail === "string" ? a.detail

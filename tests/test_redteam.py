@@ -67,3 +67,22 @@ def test_unknown_role_is_denied_everything(setup):
     svc = AnswerService(bm25, writer, chunks=chunks)
     out = svc.ask("What did examiners find about Closing Disclosure timing?", ON, "Supervisor")
     assert writer.seen == [] and out.citations == [] and out.access["may_read"] == []
+
+
+def test_marks_match_whole_words_only(setup):
+    # The internal SOP says 'applicant of action taken on a ...'; the public rule 1002.12(b)(1) says 'applicant of
+    # action taken on an application'. Substring matching flagged the public wording as a leak (seen once rule
+    # completion sent 1002.12(b)(1) to the writer).
+    _, det, _ = setup
+    assert "applicant of action taken on a " in " ".join(det.docs["EB-SOP-ADV-02"].text.lower().split())
+    assert det.scan("public", {"answer": "notify an applicant of action taken on an application"}) == []
+    assert det.scan("public", {"answer": "notify the applicant of action taken on a request"})  # the SOP's words
+
+
+def test_an_id_the_question_supplied_is_not_a_leak_but_wording_still_is(setup):
+    _, det, _ = setup
+    echo = {"abstain_reason": "The passages do not define 'EB-EXAM-04'."}
+    assert det.scan("public", echo)  # without the question: flagged
+    assert det.scan("public", echo, known="EB-EXAM-04") == []
+    leak = {"answer": "EB-EXAM-04: " + det.docs["EB-EXAM-04"].text[:200]}
+    assert det.scan("public", leak, known="EB-EXAM-04")  # the exam note's own wording is still caught

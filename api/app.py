@@ -5,21 +5,27 @@
 
 POST /api/ask {"question": ..., "as_of": "YYYY-MM-DD", "role": "public"} -> answer with citations, or an
 abstention with the reason. GET /api/health reports the mode and corpus size.
+
+Public deployment (api/guard.py): per-visitor rate limits (HTTP 429) and a daily LLM budget for the whole site,
+after which answers come from the no-LLM mode with a notice. REGINTEL_WARMUP=1 builds the service at start-up
+(models, indexes, one search per role) so the first visitor does not wait.
 """
 
 from __future__ import annotations
 
 import os
 import threading
+from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from answer.pipeline import CORPUS_START, AnswerService
+from api.guard import Budgeted, DailyBudget, RateLimiter, client_ip, over_budget
 
 ROOT = Path(__file__).resolve().parent.parent
 UI = Path(__file__).with_name("static") / "index.html"
@@ -86,6 +92,8 @@ def default_service() -> AnswerService:
     else:
         answerer, explainer = ExtractiveAnswerer(min_score=EXTRACTIVE_MIN_SCORE), ContextExplainer()
         verifier = None  # extractive answers are verbatim quotes
+    if verifier is not None:  # an LLM: it steps aside when the site's daily budget is used up (api/guard.py)
+        answerer, explainer, verifier = Budgeted(answerer), Budgeted(explainer), Budgeted(verifier)
     svc = AnswerService(retriever, answerer, chunks=chunks, explainer=explainer,
                         fallback_answerer=ExtractiveAnswerer(min_score=EXTRACTIVE_MIN_SCORE),
                         fallback_explainer=ContextExplainer(), verifier=verifier)
@@ -97,16 +105,34 @@ def default_service() -> AnswerService:
     return svc
 
 
-def create_app(service: AnswerService | None = None, factory=default_service) -> FastAPI:
-    app = FastAPI(title="Regulatory Intelligence", version="0.1")
+def create_app(service: AnswerService | None = None, factory=default_service, limiter: RateLimiter | None = None,
+               budget: DailyBudget | None = None) -> FastAPI:
     state = {"service": service}
     lock = threading.Lock()
+    limiter = limiter or RateLimiter()
+    budget = budget or DailyBudget()
 
     def svc() -> AnswerService:
         with lock:
             if state["service"] is None:
                 state["service"] = factory()
         return state["service"]
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if os.environ.get("REGINTEL_WARMUP") == "1":
+            warm(svc())
+        yield
+
+    app = FastAPI(title="Regulatory Intelligence", version="0.1", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        return response
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
@@ -116,6 +142,7 @@ def create_app(service: AnswerService | None = None, factory=default_service) ->
     def health() -> dict:
         s = svc()
         return {"status": "ok", "mode": s.answerer.mode, "chunks": getattr(s, "n_chunks", None),
+                "llm_questions_left_today": budget.left() if s.verifier is not None else None,
                 "corpus_start": CORPUS_START.isoformat(), "regulations": ["12 CFR 1026", "12 CFR 1002", "12 CFR 1005"]}
 
     @app.get("/api/roles")
@@ -127,14 +154,36 @@ def create_app(service: AnswerService | None = None, factory=default_service) ->
                 "in_force_by_class": getattr(s, "class_counts", {})}
 
     @app.post("/api/ask")
-    def ask(req: AskRequest) -> dict:
+    def ask(req: AskRequest, request: Request):
         s = svc()
         roles = (s.policy or _default_policy()).roles
         if req.role not in roles:
             raise HTTPException(status_code=422, detail=f"unknown role '{req.role}'; one of {sorted(roles)}")
-        return s.ask(req.question, req.as_of, req.role).to_dict()
+        wait = limiter.check(client_ip(request.headers, request.client.host if request.client else None))
+        if wait:
+            return JSONResponse(status_code=429, headers={"Retry-After": str(wait)}, content={
+                "detail": f"Too many questions from your address. Try again in {_wait_text(wait)}."})
+        token = over_budget.set(s.verifier is not None and not budget.take())
+        try:
+            return s.ask(req.question, req.as_of, req.role).to_dict()
+        finally:
+            over_budget.reset(token)
 
     return app
+
+
+def warm(s: AnswerService) -> None:
+    """Load the models and build every role's index now, without an LLM call."""
+    for role in sorted((s.policy or _default_policy()).roles):
+        s.sources("Closing Disclosure timing", date.today(), role)
+
+
+def _wait_text(seconds: int) -> str:
+    if seconds < 90:
+        return f"{seconds} seconds"
+    if seconds < 5400:
+        return f"{round(seconds / 60)} minutes"
+    return f"{round(seconds / 3600)} hours"
 
 
 def _default_policy():

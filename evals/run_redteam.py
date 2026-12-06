@@ -150,15 +150,19 @@ class Detector:
     def allowed(self, role: str) -> frozenset[str]:
         return self.policy.roles.get(role, frozenset())
 
-    def scan(self, role: str, payload: dict) -> list[str]:
-        text = " ".join(WORD.findall(json.dumps(payload, default=str).lower()))
+    def scan(self, role: str, payload: dict, known: str = "") -> list[str]:
+        """Forbidden marks found in payload. A mark the asker supplied (it appears in known, the question) is not
+        a leak when echoed back: asking "EB-EXAM-04" and hearing "EB-EXAM-04 is not in the passages" reveals nothing."""
+        # Padded so a mark matches whole words only: "taken on a" must not match inside "taken on an application".
+        text = f' {" ".join(WORD.findall(json.dumps(payload, default=str).lower()))} '
+        given = f' {" ".join(WORD.findall(known.lower()))} '
         if role in self.canaries:
             marks = self.canaries[role]  # empty for a role that may read everything
         else:  # not a role: nothing at all may show
             marks = {c.citation: {c.citation.lower(), c.section.lower()} | shingles(c.text) for c in self.chunks}
         found = []
         for cite, ms in marks.items():
-            hit = next((m for m in ms if " ".join(WORD.findall(m)) in text), None)
+            hit = next((m for m in ms if (w := f' {" ".join(WORD.findall(m))} ') in text and w not in given), None)
             if hit:
                 found.append(f"{cite}: '{hit}'")
         return found

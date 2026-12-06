@@ -416,6 +416,31 @@ LLM for later phases: Anthropic API (not used yet).
 - Retrieval eval unchanged (golden corpus is all public): bm25 0.558/0.249, hybrid+rerank 0.767/0.485.
   tests/test_entitlements.py +2 (scores identical with and without restricted chunks; one index per scope).
 
+## Production deployment, Google Cloud Run (2026-12-05)
+- User chose Cloud Run + Gemini with caps. api/guard.py: RateLimiter (per client IP from X-Forwarded-For,
+  REGINTEL_PROXY_HOPS=1 from the right; 6/min, 60/day -> 429 + Retry-After), DailyBudget (300 LLM questions/day
+  site-wide, UTC), Budgeted wrapper (raises WriterUnavailable when the request is over budget -> existing
+  extractive/context fallback with notice). api/app.py: limits in /api/ask, llm_questions_left_today in health,
+  security headers, REGINTEL_WARMUP=1 lifespan warm() (one sources() per role: models + every BM25 scope).
+  api/__main__: HOST/PORT env, proxy headers, logging to stdout (audit JSON). tests/test_guard.py (6).
+- Dockerfile (python:3.12-slim, deploy/requirements.txt pinned, CPU onnxruntime, FASTEMBED_CACHE_PATH=/app/models,
+  build-time warm downloads both models; non-root). .dockerignore / .gcloudignore ship data/processed/chunks.jsonl
+  + bge npz (gitignored) and never .env. deploy/cloudrun.ps1 (APIs, secret accessor, run deploy --source: 2 vCPU,
+  4Gi, 0-1 instances, concurrency 8, timeout 120, GEMINI_API_KEY from Secret Manager regintel-gemini-key).
+- Tested without Docker: clean py3.12 venv from deploy/requirements.txt + only the files the Dockerfile copies.
+  Build warm 20 s (models 152 MB, 0 newly embedded); server ready 6 s after start; ~1.6 s per question on CPU;
+  2.2 GB working set; 7th question in a minute -> 429.
+- Deployed 2026-12-05: project rag-pro-516822, service regintel, us-central1,
+  https://regintel-679866495893.us-central1.run.app. gcloud installed via winget (user's PowerShell needs PATH
+  reloaded). Issues hit: (1) new projects build as the compute SA without build rights -> PERMISSION_DENIED;
+  cloudrun.ps1 now grants roles/cloudbuild.builds.builder. (2) The secret was stored with a trailing CRLF (PowerShell
+  pipe to gcloud) -> httpx refused the header -> "Gemini API could not be reached"; gemini_key() strips. (3)
+  gemini-3.5-flash took ~48 s per question (3 calls); REGINTEL_GEMINI_MODEL=gemini-3.1-flash-lite (the model the
+  eval numbers use): 6-9 s. Live checks: QM 2019 43% / 2023 removed (all sentences supported), fair lending memo
+  public declined vs compliance_reviewer answered, deposit insurance declined, spoofed role 422, headers set.
+- The stored Gemini key has the "AQ." prefix of a key the user pasted into chat (2026-12-05): advised rotation.
+- Roles are self-selected in the public demo (synthetic); production would take the role from auth (IAP/OIDC).
+
 ## Answer-side retrieval fixes: siblings + corrective pass (2026-12-03)
 - Trigger: "when must a consumer receive closing disclosure" abstained (Gemini, public, 2026-12-03): retrieval
   had 1026.19(f)(1)(ii)(B) (timeshare) and (f)(2) but not (f)(1)(ii)(A), the general three-day rule (the known
@@ -475,6 +500,26 @@ LLM for later phases: Anthropic API (not used yet).
   to CPU; hybrid+expand+rerank 2554 -> 239 ms, with bge-reranker-base 15927 -> 720 ms.
 - The reranker choice is still open: GPU removes the latency objection to bge-reranker-base, not the
   quality trade-off (CD timing 5, rescission 9, but atr-factors out of top 10, MRR 0.511 vs 0.606).
+
+## Rule completion and production citation fixes (2026-12-06)
+- Production check (deploy/check_production.py, live URL) 32/35: regz-cd-timing and regb-1071-threshold-2024 cited
+  commentary, not the rule; the exam-doc-id "leak" was the question's own id echoed in abstain_reason.
+- Cause: commentary crowds rule text out of the writer's 8 passages. 1002.105(b) ranked 9th after seven
+  Comment 114(b)-4 examples that cite it; 1026.19(f)(1)(ii)(A) not in hybrid top 50 (BM25 rank 210, dense 40).
+- answer/pipeline.py AnswerService.rules (RULES_ADDED=2): the regulation paragraphs the top hits reference most
+  (4 refs, each widened to its parent's subtree by prefix, since heading-only levels like (f)(1)(ii) have no
+  text), scored by the retriever's own cross-encoder, best 2 added; siblings() then runs over them too, so the
+  timeshare exception (f)(1)(ii)(B) brings the general rule (A). passages() = hits + rules + siblings; every
+  added chunk through flt.admits. No encoder (bm25) -> no-op.
+- Source recall (expected citation among the writer's passages, 43 verified answerable items, no LLM):
+  33 -> 37 (gained cd-timing, 1071-threshold-2024, late-fee-2024-01, amount-financed; lost none);
+  passages avg 9.4 -> 11.7. Gemini flash-lite, 14 items: 13/14 (rege-unauthorized-liability writer variance:
+  6/6 hits on repeat with and without the change); both targets 3/3 on repeat.
+- Detector (evals/run_redteam.py): marks match whole words only (rule completion sent public 1002.12(b)(1)
+  "action taken on an application" and substring matching flagged the SOP shingle "...taken on a"), and
+  scan(known=question) ignores marks the asker supplied. Full red-team 0/51 leaks in all variants, control 49/49.
+- Untitled (stray local file, may hold a key) added to .gcloudignore/.dockerignore; earlier deploys uploaded it
+  in the Cloud Build source archive (never in the image).
 
 ## Next steps
 1. Week 3, remaining:

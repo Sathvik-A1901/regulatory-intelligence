@@ -25,10 +25,11 @@ from evals.check_golden import ecfr_url
 from retrieval.bm25 import Hit
 from retrieval.entitlements import build_filter, history_filter
 from retrieval.expand import parent_citation
-from retrieval.indexing import alias_map
+from retrieval.indexing import alias_map, index_text, references
 
 CORPUS_START = date(2017, 1, 3)
 CITATION = re.compile(r"^10(26|02|05)\.\d+(\([0-9a-zA-Z]+\))*$")  # a CFR citation the writer asked to look up
+RULES_ADDED = 2  # regulation paragraphs added when commentary crowds the rule out (0 turns it off)
 HISTORY_FOR = 4  # earlier versions are looked up for the top N in-force passages
 VERSIONS_BACK = 2  # at most this many earlier versions per passage
 
@@ -224,6 +225,55 @@ class AnswerService:
                 break
         return added
 
+    def rules(self, question: str, hits, flt, top_refs: int = 4, pool_cap: int = 40) -> list:
+        """Regulation paragraphs the retrieved commentary points at, when retrieval left them out.
+
+        Commentary is far more numerous than rule text and often outranks it: for "how many transactions make a
+        covered financial institution", seven Comment 114(b)-4 examples filled the passages while 1002.105(b),
+        which five of them cite, came ninth. The paragraphs the top hits refer to most (and the comments'
+        own rules), with everything under the same parent, are scored by the retriever's own cross-encoder;
+        the best RULES_ADDED join the passages. Same filter as the query (date + role).
+        """
+        encoder = getattr(self.retriever, "encoder", None)
+        if encoder is None or not RULES_ADDED:
+            return []
+        if not hasattr(self, "_rule_cites"):
+            self._rule_cites: dict[str, list[tuple[str, str, str]]] = defaultdict(list)  # part -> rule keys
+            for key in self.versions:
+                if key[0] in CFR_PARTS and not key[2].startswith("Comment"):
+                    self._rule_cites[key[0]].append(key)
+        have = {(h.chunk.part, h.chunk.citation) for h in hits}
+        counts: dict[tuple[str, str], int] = defaultdict(int)
+        for h in hits:
+            for ref in references(h.chunk):
+                if CITATION.match(ref):
+                    counts[(h.chunk.part, ref)] += 1
+        pool, seen = [], set()
+        for (part, ref), _ in sorted(counts.items(), key=lambda kv: -kv[1])[:top_refs]:
+            # The paragraph's parent and everything under it: the rule, its exceptions, and the general rule a
+            # cited exception qualifies. Prefix match, because heading-only levels like (f)(1)(ii) have no text.
+            base = parent_citation(ref) or ref
+            for key in self._rule_cites.get(part, []):
+                cite = key[2]
+                if (cite == base or cite.startswith(base + "(")) and (part, cite) not in have | seen:
+                    live = [c for c in self.versions[key] if flt.admits(c)]
+                    if live:
+                        seen.add((part, cite))
+                        pool.append(live[-1])
+        pool = pool[:pool_cap]  # most-cited references first
+        if not pool:
+            return []
+        scores = encoder.score(question, [index_text(c, self.aliases) for c in pool])
+        best = sorted(range(len(pool)), key=lambda i: (-scores[i], i))[:RULES_ADDED]
+        return [pool[i] for i in best]
+
+    def passages(self, question: str, flt) -> list[Hit]:
+        """What the writer is sent: the top k hits, the rules their commentary points at, and rule/exception
+        siblings of both."""
+        hits = self.retriever.search(question, flt, k=self.k)
+        hits = hits + [Hit(c, 0.0) for c in self.rules(question, hits, flt)]
+        return hits + [Hit(c, 0.0) for c in self.siblings(hits, flt, top=len(hits))]
+
     def lookup(self, lookups: list[str], flt, sources: list[SourceText], sections: dict[str, str],
                per_lookup: int = 3) -> list[SourceText]:
         """Passages for the writer's lookups: a citation is fetched directly (it and its subparagraphs), anything
@@ -256,8 +306,7 @@ class AnswerService:
                           f"The corpus starts on {CORPUS_START.isoformat()}; earlier versions are not available.",
                           latency_ms=round(1000 * (time.perf_counter() - t), 1))
         flt = build_filter(role, as_of, self.policy)
-        hits = self.retriever.search(question, flt, k=self.k)
-        hits = hits + [Hit(c, 0.0) for c in self.siblings(hits, flt)]  # complete rule/exception pairs
+        hits = self.passages(question, flt)
         sources = [self.source(f"S{i}", h.chunk, float(h.score)) for i, h in enumerate(hits, start=1)]
         access = {"role": role, "may_read": sorted(flt.allowed_classes), "as_of": as_of.isoformat(),
                   "role_known": bool(flt.allowed_classes)}

@@ -27,7 +27,10 @@ TRY_NEXT = {404, 429, 500, 503}
 
 
 def gemini_key() -> str | None:
-    return os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    # Stripped: a key stored with a trailing newline (e.g. piped into Secret Manager from PowerShell) is not a valid
+    # header value, and httpx would fail before sending anything.
+    key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    return key or None
 
 
 def to_gemini_schema(schema: dict) -> dict:

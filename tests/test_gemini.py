@@ -99,3 +99,14 @@ def test_no_key_is_reported_not_crashed(monkeypatch):
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
     with pytest.raises(WriterUnavailable, match="no Gemini API key"):
         GeminiAnswerer(models=["a"])
+
+
+
+def test_key_with_trailing_newline_is_stripped(monkeypatch):
+    from answer.gemini import gemini_key
+
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "abc123\r\n")
+    assert gemini_key() == "abc123"
+    monkeypatch.setenv("GEMINI_API_KEY", "  \n")
+    assert gemini_key() is None
