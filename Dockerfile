@@ -17,10 +17,12 @@ COPY ingest ingest
 COPY internal_docs internal_docs
 COPY retrieval retrieval
 COPY data/processed/chunks.jsonl data/processed/chunks.jsonl
+# What the corpus holds (per-unit version dates) and how current it was at deploy (ingest/freshness.py).
+COPY data/processed/manifest.json data/processed/freshness.json data/processed/
 COPY data/processed/embeddings/emb_BAAI_bge-small-en-v1.5.npz data/processed/embeddings/
 
 # Download both models and embed anything not yet cached now, so a new instance starts without network calls.
-RUN REGINTEL_ANSWERER=extractive python -c "from api.app import default_service, warm; warm(default_service())" \
+RUN REGINTEL_ANSWERER=extractive REGINTEL_FRESHNESS=0 python -c "from api.app import default_service, warm; warm(default_service())" \
     && useradd --create-home app && chown -R app /app
 USER app
 

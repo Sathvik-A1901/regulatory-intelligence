@@ -13,10 +13,10 @@ listed in `evals/parse_audit_known.yaml` with the reason, and counted as known.
 |---|---|---|---|
 | Units (sections, appendices, supplements) | 78 | 37 | 31 |
 |   of which [Reserved], no text | 3 | 0 | 1 |
-| Unit-versions parsed | 301 | 146 | 83 |
+| Unit-versions parsed | 302 | 146 | 83 |
 |   of which regulation text | 183 | 108 | 67 |
 |   of which appendices | 41 | 22 | 8 |
-|   of which Supplement I | 77 | 16 | 8 |
+|   of which Supplement I | 78 | 16 | 8 |
 | Chunks (all versions) | 9816 | 1488 | 2005 |
 | Chunks in force today | 9047 | 1137 | 1853 |
 | Chunks superseded by new text | 524 | 247 | 76 |
@@ -46,7 +46,7 @@ listed in `evals/parse_audit_known.yaml` with the reason, and counted as known.
 | Chunks dated off the unit's eCFR version dates | 0 | 0 | 0 |
 | Chunks with an unknown or non-default access class | 0 | 0 | 0 |
 | Same text under a new citation (not gated) | 20 | 1 | 9 |
-| Duplicate citations, all Supplement I versions (not gated) | 825 | 62 | 55 |
+| Duplicate citations, all Supplement I versions (not gated) | 834 | 62 | 55 |
 
 Gated checks must have no new findings. The last two rows are reported, not gated: same text
 under a new citation is how a real renumbering looks, and older Supplement I versions repeat
@@ -56,12 +56,12 @@ comments in the published text.
 
 | Part | Check | Unit | Citations | Versions | Status |
 |---|---|---|---|---|---|
-| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 11(c)-2` | 2026-03-01 | known: eCFR numbers two comments '2.' under 11(c) |
-| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 32(b)(1)(ii)-5.ii`, `Comment 32(b)(1)(ii)-5.iii` | 2026-03-01 | known: eCFR prints paragraphs ii. and iii. of 32(b)(1)(ii)-5 twice; identical text, stored once |
-| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 34(b)-1` | 2026-03-01 | known: eCFR numbers two comments '1.' under 34(b) |
-| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 43(e)(2)(iv)-7.iv`, `Comment 43(e)(2)(iv)-7.iv.A`, `Comment 43(e)(2)(iv)-7.iv.B` | 2026-03-01 | known: eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow) |
-| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 59(d)-6.i` | 2026-03-01 | known: eCFR numbers two paragraphs 'i.' under 59(d)-6 |
-| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 9(c)(2)(v)-13.i` | 2026-03-01 | known: eCFR numbers two paragraphs 'i.' under 9(c)(2)(v)-13 |
+| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 11(c)-2` | 2026-11-30 | known: eCFR numbers two comments '2.' under 11(c) |
+| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 32(b)(1)(ii)-5.ii`, `Comment 32(b)(1)(ii)-5.iii` | 2026-11-30 | known: eCFR prints paragraphs ii. and iii. of 32(b)(1)(ii)-5 twice; identical text, stored once |
+| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 34(b)-1` | 2026-11-30 | known: eCFR numbers two comments '1.' under 34(b) |
+| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 43(e)(2)(iv)-7.iv`, `Comment 43(e)(2)(iv)-7.iv.A`, `Comment 43(e)(2)(iv)-7.iv.B` | 2026-11-30 | known: eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow) |
+| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 59(d)-6.i` | 2026-11-30 | known: eCFR numbers two paragraphs 'i.' under 59(d)-6 |
+| 1026 | supplement_duplicates_latest | Supplement I to Part 1026 | `Comment 9(c)(2)(v)-13.i` | 2026-11-30 | known: eCFR numbers two paragraphs 'i.' under 9(c)(2)(v)-13 |
 | 1026 | sibling_gaps | 1026.42 | `1026.42(f)(4)(iii)(C)` | 2017-01-03, 2024-08-07, 2025-10-01 | known: eCFR runs '(A) ...;(B) ...' into one paragraph, so (B) is read as part of (A) and (C) follows (A) |
 | 1002 | supplement_duplicates_latest | Supplement I to Part 1002 | `Comment 107(a)(5)-1`, `Comment 107(a)(5)-1.i`, `Comment 107(a)(5)-1.ii` and 28 more | 2026-07-21 | known: eCFR prints all of comment 107(a)(5) twice (since 2026-06-30); identical text, stored once |
 | 1005 | supplement_duplicates_latest | Supplement I to Part 1005 | `Comment 17(b)(2)-1`, `Comment 17(b)(2)-2` | 2025-10-01 | known: eCFR restarts numbering '1., 2., 1., 2.' under 17(b)(2): a paragraph heading is missing |
@@ -88,6 +88,6 @@ python -m evals.parse_audit --fail-on-new
 
 Inputs and code this report was built from:
 
-- eCFR cache files read (XML + version index): 533, sha256 `dcacb6f8f357bb32bc64ddb12198d88a298089705989046c512e3733c60f5b1d`
+- eCFR cache files read (XML + version index): 534, sha256 `4fa8b8d3cb8554da1af70c946f4aa22ba6da010ea5c1bab9cfaa61b53c6f94ca`
 - `chunks.jsonl` sha256 `90e2d22cdadaa743e9604e5297d78691f84a23cdfdd724030d915b46682044c9`
-- `ingest/` + `evals/parse_audit.py` source sha256 `1d355d3c7d387e22c0a97a82c1656f7d40d1dc2a6eef92df17e1974d20907b1f`
+- `ingest/` + `evals/parse_audit.py` source sha256 `26c5826fa1d77e4dcdb92e6cfea35d3bb77c92806888bbf40139dcf0f101a883`

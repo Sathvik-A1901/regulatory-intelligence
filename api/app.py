@@ -97,6 +97,12 @@ def default_service() -> AnswerService:
     svc = AnswerService(retriever, answerer, chunks=chunks, explainer=explainer,
                         fallback_answerer=ExtractiveAnswerer(min_score=EXTRACTIVE_MIN_SCORE),
                         fallback_explainer=ContextExplainer(), verifier=verifier)
+    from ingest.freshness import Monitor
+
+    # How current the corpus is: freshness.json from the deploy, re-checked against the eCFR once a day.
+    # REGINTEL_FRESHNESS=0 turns it off (no network calls; health then says "unknown").
+    if os.environ.get("REGINTEL_FRESHNESS", "1") != "0":
+        svc.freshness = Monitor.from_files(ROOT / "data" / "processed")
     svc.n_chunks = len(chunks)
     svc.class_counts = {}
     for c in chunks:
@@ -143,7 +149,8 @@ def create_app(service: AnswerService | None = None, factory=default_service, li
         s = svc()
         return {"status": "ok", "mode": s.answerer.mode, "chunks": getattr(s, "n_chunks", None),
                 "llm_questions_left_today": budget.left() if s.verifier is not None else None,
-                "corpus_start": CORPUS_START.isoformat(), "regulations": ["12 CFR 1026", "12 CFR 1002", "12 CFR 1005"]}
+                "corpus_start": CORPUS_START.isoformat(), "regulations": ["12 CFR 1026", "12 CFR 1002", "12 CFR 1005"],
+                "corpus": corpus_freshness(s)}
 
     @app.get("/api/roles")
     def roles() -> dict:
@@ -172,8 +179,20 @@ def create_app(service: AnswerService | None = None, factory=default_service, li
     return app
 
 
+def corpus_freshness(s: AnswerService) -> dict:
+    """How current the corpus is, for /api/health: {"current_through", "stale", "missing", ...} or unknown."""
+    mon = getattr(s, "freshness", None)
+    f = mon() if mon is not None else None
+    if f is None:
+        return {"current_through": None, "stale": None, "note": "not checked"} | (
+            {"error": mon.error} if getattr(mon, "error", "") else {})
+    return f.to_dict() | ({"error": mon.error} if getattr(mon, "error", "") else {})
+
+
 def warm(s: AnswerService) -> None:
-    """Load the models and build every role's index now, without an LLM call."""
+    """Load the models and build every role's index now, without an LLM call; check how current the corpus is."""
+    if getattr(s, "freshness", None) is not None:
+        s.freshness()
     for role in sorted((s.policy or _default_policy()).roles):
         s.sources("Closing Disclosure timing", date.today(), role)
 

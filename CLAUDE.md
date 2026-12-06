@@ -521,6 +521,25 @@ LLM for later phases: Anthropic API (not used yet).
 - Untitled (stray local file, may hold a key) added to .gcloudignore/.dockerignore; earlier deploys uploaded it
   in the Cloud Build source archive (never in the image).
 
+## Corpus freshness (2026-12-06)
+- Gap: the live corpus (fetched 2026-11-29, baked into the image) had no notion of how current it was; questions
+  dated after an amendment would get the old rule. First check found Supplement I to Part 1026 dated 2026-11-30
+  missing (eCFR marks it substantive; the text diff is only two editorial links to 91 FR 76958 / 76966, so the
+  refresh changed no chunk).
+- ingest/freshness.py: compares manifest.json units (version dates) with the eCFR version index (titles.json +
+  one versions call per part, no text). current_through = eCFR up_to_date_as_of if nothing missing, else the day
+  before the earliest missing version. CLI --write (data/processed/freshness.json) --fail-if-stale.
+  Monitor: starts from freshness.json, re-checks when older than 24h, failure keeps last result (retry after 1h).
+  notice_for: only when as_of >= a missing version's date AND the missing unit's part is among the sources' parts.
+- AnswerService(freshness=...) appends the notice; api: health["corpus"], warm() checks; REGINTEL_FRESHNESS=0 off
+  (Docker build warm uses it). UI shows "Regulation text current through <date>". Dockerfile copies manifest.json
+  + freshness.json; cloudrun.ps1 writes freshness.json before upload. check_production: "corpus matches the eCFR"
+  site check; only "answered without an LLM" notices count as fallback.
+- .github/workflows/freshness.yml: weekly (Mon 06:17 UTC) + dispatch; GET live /api/health, fail if stale or unknown.
+- deploy/refresh.ps1: ingest.flow -> parse_audit --fail-on-new -> pytest -> both gates -> embed -> freshness
+  --write --fail-if-stale -> cloudrun.ps1 -> check_production. Ran by hand 2026-12-06: fetched 4, current through
+  2026-12-03. Unattended refresh would need a CI deploy identity (Workload Identity Federation): user's decision.
+
 ## Next steps
 1. Week 3, remaining:
    a. Golden set: 49/49 verified; keep expanding toward ~200 (~30 as-of pairs, ~20 abstentions); decide

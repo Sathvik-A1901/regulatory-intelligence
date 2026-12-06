@@ -124,6 +124,33 @@ of action taken on an application", and the detector matched substrings: "on a" 
 match whole words only. The red-team is back to **0 leaks of 51** for every retriever variant, and the negative
 control (a retriever that ignores the role) still leaks 49 of 49, so the detector is no weaker.
 
+### Afterwards: the corpus fell behind the eCFR without anyone noticing
+
+**Failure 10: the live corpus was behind the eCFR, and nothing said so.** The corpus was fetched on 2026-11-29 and
+built into the image; nothing re-fetched it, and `/api/health` reported only where the corpus starts. A question
+dated after an amendment would get the old rule, with a confident, cited answer: the date filter only knows the
+versions that were fetched. The first freshness check found exactly that: the eCFR listed a version of
+**Supplement I to Part 1026 dated 2026-11-30** that the corpus did not have.
+
+*Fix: freshness is measured, shown and checked* (`ingest/freshness.py`):
+
+1. **Measure.** Compare the corpus manifest (every unit's version dates) with the eCFR version index (three small
+   requests, no text). Current through = the eCFR's "up to date as of" date if nothing is missing, otherwise the
+   day before the earliest missing version.
+2. **Show.** The deploy records it in the image; the site re-checks once a day (an eCFR outage keeps the last
+   result and never fails a request), shows "Regulation text current through <date>", and reports it in
+   `/api/health`. An answer for a date on or after a missing version, in the regulation it draws on, carries a
+   notice; others do not, so a gap in Regulation Z does not flag Regulation B answers.
+3. **Check.** A weekly GitHub Actions job asks the live site and fails when it is behind; the production check
+   fails too.
+4. **Refresh.** `deploy/refresh.ps1` re-ingests (only new versions are fetched), runs the parse audit, tests and
+   gates, embeds new chunks, confirms nothing is missing, deploys and runs the production check.
+
+*Result.* The refresh fetched 4 items. The 2026-11-30 version differs from the previous one only by two editorial
+links to amendments published that day (91 FR 76958 and 76966); the rule text, and so every chunk, is unchanged.
+The corpus is now current through 2026-12-03, the eCFR's own date. If those amendments take effect later, the
+eCFR will list that version and the weekly check will flag it.
+
 ## 5. Production test now
 
 Full run (35 checks): 33 of 35 at the time, the one false leak then re-scored. After rule completion, the two
@@ -140,6 +167,9 @@ remaining failures were asked again on the live site and pass, along with spot c
 | Cloud Run logs | no 5xx; only the 422s and 429 the test provoked, and a 404 for `/favicon.ico` |
 
 ## 6. Operating it
+
+- **Freshness.** The site shows how current it is; the weekly `corpus-freshness` workflow fails when the eCFR has
+  versions the site lacks. Then run `.\deploy\refresh.ps1 -Project <project-id>`.
 
 - **Cost.** Zero instances when idle. Per visitor: 6 questions a minute, 60 a day. Site-wide: 300 LLM questions a
   day, then extractive answers with a notice. Change with `REGINTEL_RATE_PER_MINUTE`, `REGINTEL_RATE_PER_DAY`,

@@ -22,6 +22,7 @@ from answer.llm import Answerer, Draft, SourceText, WriterUnavailable, split_gro
 from answer.scope import other_laws, rests_on_sample_text, sample_wording
 from answer.verify import Verification, Verifier, apply_verdicts, items_for
 from evals.check_golden import ecfr_url
+from ingest.freshness import notice_for
 from retrieval.bm25 import Hit
 from retrieval.entitlements import build_filter, history_filter
 from retrieval.expand import parent_citation
@@ -133,8 +134,11 @@ class Answer:
 class AnswerService:
     def __init__(self, retriever, answerer: Answerer, k: int = 8, policy=None, chunks=None,
                  explainer: Explainer | None = None, fallback_answerer: Answerer | None = None,
-                 fallback_explainer: Explainer | None = None, verifier: Verifier | None = None):
+                 fallback_explainer: Explainer | None = None, verifier: Verifier | None = None, freshness=None):
         self.retriever = retriever
+        # Callable -> ingest.freshness.Freshness | None: how current the corpus is. An answer for a date on or after
+        # a version the corpus lacks (in a regulation it draws on) says so in `notice`.
+        self.freshness = freshness
         self.answerer = answerer
         self.explainer = explainer
         # Used when the primary (Claude) raises WriterUnavailable, so a demo never fails on a billing or network
@@ -342,6 +346,9 @@ class AnswerService:
                     draft, corrective["answered"] = second, True
         out = check(question, as_of, role, writer.mode, draft, sources, history)
         by_id = {s.id: s for s in sources}
+        if self.freshness is not None:
+            stale = notice_for(self.freshness(), as_of, {s.part for s in sources})
+            notice = f"{notice} {stale}".strip()
         out.notice = notice
         out.access = access
         out.corrective = corrective

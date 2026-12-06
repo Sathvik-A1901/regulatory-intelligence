@@ -50,6 +50,24 @@ Change the limits with `REGINTEL_RATE_PER_MINUTE`, `REGINTEL_RATE_PER_DAY` and `
 It enables the APIs, lets the service read the secret, builds and deploys, and prints the URL and `/api/health`.
 To rotate the key: `gcloud secrets versions add regintel-gemini-key --data-file=-` and redeploy.
 
+## Keeping the regulation text current
+
+The site knows how current its corpus is. `python -m ingest.freshness` compares the corpus with the eCFR's own
+version index: a version the eCFR lists and the corpus lacks means it is behind. The deploy script records the
+result (`data/processed/freshness.json`, baked into the image); the running site re-checks the eCFR once a day,
+shows "Regulation text current through <date>" and reports it in `/api/health` under `corpus`. An answer for a
+date on or after a missing version, in the regulation it draws on, carries a notice.
+
+A weekly GitHub Actions job (`.github/workflows/freshness.yml`) asks the live site and fails when it is behind,
+so GitHub notifies the repository owner. To catch up:
+
+```powershell
+.\deploy\refresh.ps1 -Project YOUR_PROJECT
+```
+
+It fetches only the new versions, runs the parse audit, tests and both CI gates, embeds new chunks, confirms
+nothing is missing, deploys and runs the production check, stopping at the first failure.
+
 Test the live site end to end (paced under the rate limit; about 30 questions):
 `python -m deploy.check_production --burst [--url https://...]` -> `reports/production_check.md`.
 

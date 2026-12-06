@@ -18,6 +18,12 @@ foreach ($f in @("data/processed/chunks.jsonl", "data/processed/embeddings/emb_B
     if (-not (Test-Path $f)) { throw "$f is missing: build the corpus first (python -m ingest.flow --offline)." }
 }
 
+# Record how current the corpus is (data/processed/freshness.json, baked into the image). A stale corpus still
+# deploys, but says so: the site shows it and answers for later dates carry a notice. Refresh: deploy/refresh.ps1.
+$py = if (Test-Path ".venv/Scripts/python.exe") { ".venv/Scripts/python.exe" } else { "python" }
+& $py -m ingest.freshness --write
+if ($LASTEXITCODE -ne 0) { throw "freshness check failed (is the eCFR reachable?)" }
+
 gcloud config set project $Project | Out-Null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
 if ($LASTEXITCODE -ne 0) { throw "could not enable the APIs (is billing linked?)" }

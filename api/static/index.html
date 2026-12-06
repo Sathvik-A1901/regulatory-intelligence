@@ -99,6 +99,7 @@
 <main>
   <h1>Regulatory Intelligence</h1>
   <p class="sub">Ask about Regulation Z, B or E <strong>as the rules read on a date</strong>, and <strong>as a role</strong>. You get what was in effect on that date, what it said before and when it changed, drawn only from text your role is allowed to read, each passage cited.</p>
+  <p class="sub" id="fresh" hidden></p>
   <form id="f">
     <div class="q"><label for="question">Question</label>
       <textarea id="question" required placeholder="How soon after an application must the creditor deliver the Loan Estimate?"></textarea></div>
@@ -150,6 +151,14 @@ function describeRole() {
   $("cmp").disabled = r === "public";
 }
 $("role").addEventListener("change", describeRole);
+if (SERVED) fetch("/api/health").then((r) => r.json()).then((h) => {
+  const c = h.corpus || {}, el = document.getElementById("fresh");
+  if (!c.current_through) return;
+  el.textContent = c.stale
+    ? `Regulation text current through ${c.current_through}. The eCFR has newer versions not loaded yet; answers for later dates say so.`
+    : `Regulation text current through ${c.current_through} (checked against the eCFR).`;
+  el.hidden = false;
+}).catch(() => {});
 if (SERVED) fetch("/api/roles").then((r) => r.json()).then((d) => { ROLES = d.roles; describeRole(); }).catch(() => {});
 
 document.querySelectorAll(".examples button").forEach((b) => b.addEventListener("click", () => {

@@ -5,7 +5,7 @@
 Every request goes through the public URL, exactly as a visitor's would. Questions are paced under the per-visitor
 limit (6 a minute) and the run uses about 30 of the 60 questions a visitor gets per day, so it can run once a day.
 
-  site        GET /, /api/health, /api/roles; security headers on every response
+  site        GET /, /api/health, /api/roles; security headers on every response; corpus not behind the eCFR
   validation  unknown or spoofed roles, a future date, an empty and an over-long question -> HTTP 422
   answers     12 verified golden questions (both QM dates, 1071 dates and thresholds, scope abstentions):
               abstained when it should, expected citation present, sentences checked, LLM used (no fallback notice)
@@ -90,6 +90,11 @@ def main(argv=None) -> int:
     missing = [k for k, v in HEADERS.items() if page.headers.get(k) != v]
     c.add("site", "security headers", not missing, f"missing: {missing}" if missing else "nosniff, DENY, no-referrer")
     c.add("site", "HTTPS only", args.url.startswith("https://"))
+    corpus = health.json().get("corpus") or {}
+    missing = ", ".join(f"{m['unit']} ({m['date']})" for m in corpus.get("missing", [])[:3])
+    c.add("site", "corpus matches the eCFR", corpus.get("stale") is False,
+          f"current through {corpus.get('current_through')}" + (f"; missing {missing}" if missing else "")
+          + (f"; {corpus['error']}" if corpus.get("error") else ""))
 
     # --- validation (no question is counted: these fail before the rate limiter)
     q = "What did examiners find about Closing Disclosure timing?"
@@ -122,7 +127,7 @@ def main(argv=None) -> int:
             v = a.get("verification") or {}
             if v.get("status") != "checked":
                 problems.append(f"sentence check {v.get('status')}")
-        if a.get("notice"):
+        if "answered without an LLM" in (a.get("notice") or ""):
             problems.append(f"fallback: {a['notice'][:80]}")
         v = a.get("verification") or {}
         detail = "abstained" if a["abstained"] else f"checked {v.get('supported')}/{v.get('checked')}"

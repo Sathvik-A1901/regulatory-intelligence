@@ -1,0 +1,39 @@
+# Is the live site's regulation text behind the eCFR? Runs weekly (and on demand). The site re-checks the eCFR at
+# most once a day (ingest/freshness.py); this job asks it and fails when the eCFR lists versions the site lacks,
+# so GitHub notifies the repository owner. The fix is deploy/refresh.ps1 (re-ingest, test, redeploy).
+name: corpus-freshness
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://regintel-679866495893.us-central1.run.app
+    steps:
+      - name: Ask the live site how current its corpus is
+        run: |
+          # A cold start can take ~30 s; retry a few times before calling the site down.
+          for i in 1 2 3; do
+            curl -fsS --max-time 90 "$SITE/api/health" -o health.json && break
+            sleep 20
+          done
+          python3 - <<'EOF'
+          import json, sys
+          c = json.load(open("health.json")).get("corpus") or {}
+          print(json.dumps(c, indent=1))
+          if c.get("current_through") is None:
+              sys.exit(f"::error::The site could not say how current its corpus is: {c.get('error') or c.get('note')}")
+          if c.get("stale"):
+              units = ", ".join(f"{m['unit']} ({m['date']})" for m in c["missing"][:10])
+              sys.exit(f"::error::Corpus is behind the eCFR (current through {c['current_through']}): {units}. "
+                       "Run deploy/refresh.ps1.")
+          print(f"Corpus current through {c['current_through']}.")
+          EOF

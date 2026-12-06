@@ -2,9 +2,9 @@
  "corpus_since": "2017-01-03",
  "fingerprints": {
   "chunks_jsonl_sha256": "90e2d22cdadaa743e9604e5297d78691f84a23cdfdd724030d915b46682044c9",
-  "parser_and_audit_source_sha256": "1d355d3c7d387e22c0a97a82c1656f7d40d1dc2a6eef92df17e1974d20907b1f",
-  "raw_cache_files_read": 533,
-  "raw_cache_sha256": "dcacb6f8f357bb32bc64ddb12198d88a298089705989046c512e3733c60f5b1d"
+  "parser_and_audit_source_sha256": "26c5826fa1d77e4dcdb92e6cfea35d3bb77c92806888bbf40139dcf0f101a883",
+  "raw_cache_files_read": 534,
+  "raw_cache_sha256": "4fa8b8d3cb8554da1af70c946f4aa22ba6da010ea5c1bab9cfaa61b53c6f94ca"
  },
  "new_findings": 0,
  "parts": [
@@ -66,63 +66,63 @@
     "supplement_duplicates_latest": [
      {
       "citation": "Comment 11(c)-2",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR numbers two comments '2.' under 11(c)",
       "same_text": false,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 32(b)(1)(ii)-5.ii",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR prints paragraphs ii. and iii. of 32(b)(1)(ii)-5 twice; identical text, stored once",
       "same_text": true,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 32(b)(1)(ii)-5.iii",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR prints paragraphs ii. and iii. of 32(b)(1)(ii)-5 twice; identical text, stored once",
       "same_text": true,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 34(b)-1",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR numbers two comments '1.' under 34(b)",
       "same_text": false,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 43(e)(2)(iv)-7.iv",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow)",
       "same_text": false,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 43(e)(2)(iv)-7.iv.A",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow)",
       "same_text": false,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 43(e)(2)(iv)-7.iv.B",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR numbers two paragraphs 'iv.' under 43(e)(2)(iv)-7 (their A./B. children follow)",
       "same_text": false,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 59(d)-6.i",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR numbers two paragraphs 'i.' under 59(d)-6",
       "same_text": false,
       "unit": "Supplement I to Part 1026"
      },
      {
       "citation": "Comment 9(c)(2)(v)-13.i",
-      "date": "2026-03-01",
+      "date": "2026-11-30",
       "known": "eCFR numbers two paragraphs 'i.' under 9(c)(2)(v)-13",
       "same_text": false,
       "unit": "Supplement I to Part 1026"
@@ -162,11 +162,11 @@
      "unit": "Supplement I to Part 1026"
     }
    ],
-   "supplement_duplicates_all_versions": 825,
-   "unit_versions": 301,
+   "supplement_duplicates_all_versions": 834,
+   "unit_versions": 302,
    "unit_versions_by_kind": {
     "appendix": 41,
-    "interpretation": 77,
+    "interpretation": 78,
     "regulation": 183
    },
    "units": 78
