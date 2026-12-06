@@ -24,7 +24,7 @@ import numpy as np
 
 from ingest.metadata import Chunk
 from retrieval.bm25 import Hit
-from retrieval.device import fastembed_session_providers, load_on_device
+from retrieval.device import cpu_threads, fastembed_session_providers, load_on_device
 from retrieval.entitlements import RetrievalFilter
 from retrieval.indexing import index_text
 
@@ -49,7 +49,7 @@ class FastEmbedEmbedder:
         self.name = model
         self.batch_size = batch_size
         self._model, self.device = load_on_device(
-            lambda providers: TextEmbedding(model_name=model, providers=providers),
+            lambda providers: TextEmbedding(model_name=model, providers=providers, threads=cpu_threads()),
             fastembed_session_providers, device)
 
     def embed_documents(self, texts: list[str]) -> np.ndarray:

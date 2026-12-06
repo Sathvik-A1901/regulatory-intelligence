@@ -540,7 +540,19 @@ LLM for later phases: Anthropic API (not used yet).
   --write --fail-if-stale -> cloudrun.ps1 -> check_production. Ran by hand 2026-12-06: fetched 4, current through
   2026-12-03. Unattended refresh would need a CI deploy identity (Workload Identity Federation): user's decision.
 
-## Next steps
+## Latency (2026-12-06)
+- Live median had risen 8.2 s (rev 3) -> 14.8 s after rule completion; network 0.08 s; Gemini ~1 s per call, all 97
+  production calls flash-lite 200 (no fallbacks). Local CPU breakdown: cross-encoder 2.1 s of 7.6 s.
+- Cause 1: onnxruntime sizes its pool to the host's cores; pinned to 2 cores, retrieval 11-23 s (spikes 53 s)
+  with the default pool vs 6.8-8.9 s with threads=2. retrieval/device.cpu_threads(): REGINTEL_THREADS, else
+  min(cpu_count, affinity, cgroup cpu.max quota); passed to TextEmbedding and TextCrossEncoder. Deploy sets 2.
+- Cause 2: rule completion scored up to 40 more passages (30 -> 56 per question). RULES_POOL=10: source recall
+  38/43 (40 gave 37; 6 and 8 also 38), 39 passages scored per question.
+- Answer.timings: ms per stage (retrieval, history, writer, corrective, check, summary).
+- Live after (rev regintel-00006-h8q, 6 questions, all correct): median 14.8 -> 11.3 s; retrieval 6.4 s
+  (median), writer 1.2, check 1.3, summary 1.4. Retrieval on 2 vCPU is now the main cost; next levers: 4 vCPU,
+  rerank depth 30 -> 20 (needs a recall check), or skipping the summary call.
+
 1. Week 3, remaining:
    a. Golden set: 49/49 verified; keep expanding toward ~200 (~30 as-of pairs, ~20 abstentions); decide
       on the regz-rescission-period 1026.23(f)(1) gap.

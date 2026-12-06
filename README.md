@@ -78,8 +78,10 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 | Abstention accuracy | 0.898 |
 | Answerable questions wrongly declined | 3 of 43 |
 | Citation recall / precision | 0.775 / 0.475 (extractive baseline: 0.500 / 0.256) |
-| Expected citation reaches the writer (43 answerable, no LLM) | **37 of 43** with rule completion (33 without; none lost) |
+| Expected citation reaches the writer (43 answerable, no LLM) | **38 of 43** with rule completion (33 without; none lost) |
 | Live site, end-to-end check through the public URL | 35 checks; after the fixes below, all pass ([report](reports/production_check.md)) |
+| Live answer time (Cloud Run, 2 vCPU, Gemini) | median **11.3 s** (was 14.8 s): retrieval 6.4 s, writer 1.2 s, checker 1.3 s, summary 1.4 s; every answer reports `timings` per stage |
+| Corpus freshness | current through the eCFR's own date (2026-12-03); checked daily by the site and weekly by CI |
 | Reranking latency, CPU → GPU | 2,282 → 139 ms per query, identical rankings |
 
 Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). They were measured before the out-of-scope fix below; a full re-run is pending Gemini quota. Red-team: [report](reports/redteam_permissions.md). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
@@ -108,6 +110,7 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 - **Production found two citation misses.** On the live site, the Closing Disclosure timing and 1071 threshold questions cited commentary, because commentary filled all the writer's passages. Rule completion fixed both: they pass on the live site and cited the rule in 3 of 3 local repeats each. The full story, with the deployment failures, is in the [deployment walkthrough](docs/deployment_walkthrough.md).
 - **Regulation text has to be kept current.** The corpus is a snapshot of the eCFR, so the site measures how current it is against the eCFR's own version index, shows "current through" a date, warns answers dated after a version it lacks, and a weekly job fails when it falls behind; `deploy/refresh.ps1` catches it up. The first check found one missing version (an editorial change). Refreshing is still a manual step: running it unattended would need a deploy identity for CI.
 - **The live site lets visitors pick a role.** The roles and Example Bank documents are synthetic; a real deployment would take the role from authentication.
+- **Answers take about 11 s on the live site.** Most of it is reranking on 2 vCPUs. onnxruntime used to size its thread pool to the host's cores, which oversubscribed the container (2-core tests: 11–23 s with spikes to 53 s, against 7–9 s with 2 threads); the thread count now follows the CPU quota. Next levers: 4 vCPUs, or reranking 20 candidates instead of 30 after a recall check.
 - **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract.
 - **Not built yet:** an MCP server. The red-team writer is scripted, so it tests what retrieval hands over, not how a live model behaves; a model cannot reveal a passage it was never sent.
 

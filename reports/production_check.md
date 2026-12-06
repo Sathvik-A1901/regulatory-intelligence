@@ -55,5 +55,22 @@ by the same cross-encoder), and sibling completion runs over them. Asked again t
 | rege-unauthorized-liability | pass | cited 1005.6(b)(1); checked 1/1 (unchanged) |
 | exam-doc-id as public | pass | abstained, no citations |
 
-Locally (no LLM), the expected citation reaches the writer for 37 of 43 verified answerable items (was 33; none
+Locally (no LLM), the expected citation reaches the writer for 37 of 43 verified answerable items (38 with the pool capped at 10; was 33; none
 lost). Full permission red-team: 0 leaks of 51 in every retriever variant, control 49 of 49.
+
+## Freshness and latency (revisions regintel-00005-j4p and regintel-00006-h8q, 2026-12-06)
+
+| Check | Result | Detail |
+|---|---|---|
+| corpus matches the eCFR | pass | current through 2026-12-03, nothing missing (one Supplement I version, 2026-11-30, added by refresh) |
+| UI shows freshness | pass | "Regulation text current through 2026-12-03 (checked against the eCFR)." |
+| answer dated 2026-12-05 | pass | no freshness notice (nothing missing) |
+| regz-le-timing | pass | 13.2 s; retrieval 6.4, writer 1.0, check 1.7, summary 4.0 |
+| regz-cd-timing | pass | 11.4 s; retrieval 7.1, writer 1.1, check 1.8, summary 1.3 |
+| regb-adverse-action-timing | pass | 13.1 s; retrieval 5.9, writer 4.7, check 1.0, summary 1.4 |
+| rege-unauthorized-liability | pass | 11.2 s; retrieval 5.5, writer 0.8, check 3.7, summary 1.1 |
+| regz-general-qm-2023 | pass | 10.2 s; retrieval 6.4, writer 1.2, check 1.0, summary 1.5 |
+| oos-reg-bi | pass (abstained) | 8.2 s; retrieval 6.5, writer 1.6 |
+
+Median 11.3 s, down from 14.8 s on the same questions before the thread limit and the rule-pool cap. The full
+35-check run has not been repeated on revision 6 (the per-visitor daily limit).

@@ -46,7 +46,7 @@ gcloud secrets add-iam-policy-binding $Secret --member=$sa --role="roles/secretm
 gcloud run deploy $Service --source . --region $Region --allow-unauthenticated --quiet `
     --cpu 2 --memory 4Gi --cpu-boost --min-instances 0 --max-instances 1 --concurrency 8 --timeout 120 `
     --set-secrets "GEMINI_API_KEY=${Secret}:latest" `
-    --set-env-vars "REGINTEL_ANSWERER=gemini,REGINTEL_GEMINI_MODEL=gemini-3.1-flash-lite,REGINTEL_LLM_DAILY_BUDGET=300,REGINTEL_RATE_PER_MINUTE=6,REGINTEL_RATE_PER_DAY=60"
+    --set-env-vars "REGINTEL_ANSWERER=gemini,REGINTEL_GEMINI_MODEL=gemini-3.1-flash-lite,REGINTEL_LLM_DAILY_BUDGET=300,REGINTEL_RATE_PER_MINUTE=6,REGINTEL_RATE_PER_DAY=60,REGINTEL_THREADS=2"
 if ($LASTEXITCODE -ne 0) { throw "deploy failed" }
 
 $url = gcloud run services describe $Service --region $Region --format="value(status.url)"

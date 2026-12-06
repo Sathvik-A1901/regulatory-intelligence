@@ -31,6 +31,7 @@ from retrieval.indexing import alias_map, index_text, references
 CORPUS_START = date(2017, 1, 3)
 CITATION = re.compile(r"^10(26|02|05)\.\d+(\([0-9a-zA-Z]+\))*$")  # a CFR citation the writer asked to look up
 RULES_ADDED = 2  # regulation paragraphs added when commentary crowds the rule out (0 turns it off)
+RULES_POOL = 10  # rule paragraphs scored to choose them: 10 kept every gain of 40 (38/43 vs 37/43), 17 fewer passes
 HISTORY_FOR = 4  # earlier versions are looked up for the top N in-force passages
 VERSIONS_BACK = 2  # at most this many earlier versions per passage
 
@@ -126,6 +127,7 @@ class Answer:
     corrective: dict = field(default_factory=dict)  # second retrieval pass: lookups, passages added, answered
     verification: dict = field(default_factory=dict)  # sentence-level grounding check (answer.verify)
     latency_ms: float = 0.0
+    timings: dict = field(default_factory=dict)  # ms per stage: retrieval, history, writer, corrective, check, summary
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -229,7 +231,7 @@ class AnswerService:
                 break
         return added
 
-    def rules(self, question: str, hits, flt, top_refs: int = 4, pool_cap: int = 40) -> list:
+    def rules(self, question: str, hits, flt, top_refs: int = 4, pool_cap: int | None = None) -> list:
         """Regulation paragraphs the retrieved commentary points at, when retrieval left them out.
 
         Commentary is far more numerous than rule text and often outranks it: for "how many transactions make a
@@ -264,7 +266,7 @@ class AnswerService:
                     if live:
                         seen.add((part, cite))
                         pool.append(live[-1])
-        pool = pool[:pool_cap]  # most-cited references first
+        pool = pool[:pool_cap or RULES_POOL]  # most-cited references first
         if not pool:
             return []
         scores = encoder.score(question, [index_text(c, self.aliases) for c in pool])
@@ -305,18 +307,26 @@ class AnswerService:
 
     def ask(self, question: str, as_of: date, role: str = "public") -> Answer:
         t = time.perf_counter()
+        timings, mark = {}, [t]
+
+        def lap(stage: str) -> None:  # time since the previous lap, added to `stage`
+            now = time.perf_counter()
+            timings[stage] = round(timings.get(stage, 0.0) + 1000 * (now - mark[0]), 1)
+            mark[0] = now
         if as_of < CORPUS_START:
             return Answer(question, as_of.isoformat(), role, self.answerer.mode, True, "",
                           f"The corpus starts on {CORPUS_START.isoformat()}; earlier versions are not available.",
                           latency_ms=round(1000 * (time.perf_counter() - t), 1))
         flt = build_filter(role, as_of, self.policy)
         hits = self.passages(question, flt)
+        lap("retrieval")
         sources = [self.source(f"S{i}", h.chunk, float(h.score)) for i, h in enumerate(hits, start=1)]
         access = {"role": role, "may_read": sorted(flt.allowed_classes), "as_of": as_of.isoformat(),
                   "role_known": bool(flt.allowed_classes)}
         sections = {f"S{i}": h.chunk.section for i, h in enumerate(hits, start=1)}
         hflt = history_filter(role, self.policy)  # one access decision (and audit entry) per request
         history = self.history(sources, sections, hflt)
+        lap("history")
         writer, notice = self.answerer, ""
         try:
             draft = writer.draft(question, as_of, sources, history)
@@ -326,6 +336,7 @@ class AnswerService:
             notice = f"{getattr(writer, 'provider', 'The LLM')} unavailable ({exc.reason}); answered without an LLM."
             writer = self.fallback_answerer
             draft = writer.draft(question, as_of, sources, history)
+        lap("writer")
         corrective = {}
         # A lookup for another law ('12 CFR 701.21', 'FDIC insurance limit') can only find passages that mention it
         # in passing; the second pass then answered deposit insurance from a Reg E sample disclosure.
@@ -344,6 +355,7 @@ class AnswerService:
                     second = None
                 if second is not None and not second.abstain:
                     draft, corrective["answered"] = second, True
+            lap("corrective")
         out = check(question, as_of, role, writer.mode, draft, sources, history)
         by_id = {s.id: s for s in sources}
         if self.freshness is not None:
@@ -354,6 +366,7 @@ class AnswerService:
         out.corrective = corrective
         if not out.abstained:
             self._verify(out, question, writer, sources, history)
+        lap("check")
         cited = [by_id[c.id] for c in out.citations]
         if (not out.abstained and cited and all(s.sample for s in cited)
                 and rests_on_sample_text(out.answer, [s.text for s in cited])):
@@ -374,6 +387,8 @@ class AnswerService:
                     out.summary = self.fallback_explainer.explain(out, as_of)
                     who = getattr(self.explainer, "provider", "The LLM")
                     out.notice = out.notice or f"{who} unavailable ({exc.reason}); explanation without an LLM."
+            lap("summary")
+        out.timings = timings
         out.latency_ms = round(1000 * (time.perf_counter() - t), 1)
         return out
 

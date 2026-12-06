@@ -14,6 +14,7 @@ uploaded with the source (see `.gcloudignore`). `.env` is never uploaded.
 |---|---|---|
 | CPU / memory | 2 vCPU, 4 GiB | the process uses about 2.2 GB; a question takes about 1.5 s of retrieval on CPU |
 | Instances | 0 to 1 | scales to zero when idle (no charge); one instance keeps the in-memory limits site-wide and caps the bill |
+| Answer time | median 11.3 s (retrieval 6.4 s on 2 vCPU, three Gemini calls about 1–1.5 s each); every answer reports `timings` per stage |
 | Cold start | about 10–30 s | models are baked into the image; every role's index is built before the port opens |
 | Per visitor | 6 questions a minute, 60 a day | over the limit: HTTP 429 with a wait time |
 | Whole site | 300 LLM questions a day | after that, answers come from the no-LLM mode with a notice, until midnight UTC |

@@ -104,7 +104,7 @@ that was not in force on the date, can be added.
 
 | Check | Before | After |
 |---|---|---|
-| Verified answerable questions whose expected citation reaches the writer (no LLM, 43 items) | 33 | **37** (gained CD timing, 1071 threshold 2024, late fee 2024, amount financed; lost none) |
+| Verified answerable questions whose expected citation reaches the writer (no LLM, 43 items) | 33 | **37** (gained CD timing, 1071 threshold 2024, late fee 2024, amount financed; lost none); 38 after the pool was capped at 10 (failure 11) |
 | Passages sent to the writer, average | 9.4 | 11.7 |
 | CD timing and 1071 threshold with Gemini, 3 repeats each | — | 3/3 and 3/3 cite the rule |
 | Live, revision `regintel-00004-q8v` | fail, fail | **pass** (CD: `1026.19(f)(1)(ii)(A)`, 4/4 statements supported; 1071: `1002.105(b)`, 1/1) |
@@ -151,6 +151,46 @@ links to amendments published that day (91 FR 76958 and 76966); the rule text, a
 The corpus is now current through 2026-12-03, the eCFR's own date. If those amendments take effect later, the
 eCFR will list that version and the weekly check will flag it.
 
+### Afterwards: answers got slower
+
+**Failure 11: the live median answer time rose from 8.2 s to 14.8 s** after rule completion. Measured:
+
+- Network: 0.08 s (server time vs client time). Gemini: about 1 s per call; all 97 production calls since the
+  model switch went to `gemini-3.1-flash-lite` and returned 200, so no slow fallbacks.
+- An out-of-scope question with a single short LLM call still took 13.9 s: the time was CPU, in retrieval.
+
+*Cause 1: thread oversubscription.* onnxruntime sizes its thread pool to the host's physical cores, and the
+project never set it. Retrieval alone, pinned to 2 cores like the container:
+
+| Setup | Median retrieval |
+|---|---|
+| 16 cores, default pool | 1.7–2.2 s |
+| 2 cores, default pool | 11–23 s, spikes to 53 s |
+| 2 cores, 2 threads | 6.8–8.9 s |
+
+*Cause 2: rule completion scored up to 40 more passages* (56 per question instead of 30).
+
+*Fix.* `retrieval/device.cpu_threads()` gives both models `REGINTEL_THREADS`, else the smallest of the CPU count,
+the CPU affinity and the container's CPU quota (`cpu.max`); the deploy sets 2. The rule pool is capped at 10:
+
+| Pool cap | Expected citation reaches the writer | Passages reranked per question |
+|---|---|---|
+| no rule completion | 33 / 43 | 30 |
+| 40 | 37 / 43 | 56 |
+| **10** | **38 / 43** | **39** |
+
+Every answer now reports `timings` per stage, so production shows where its time goes.
+
+*Result, live (revision `regintel-00006-h8q`, 6 questions, all correct):*
+
+| Stage | Median | Slowest |
+|---|---|---|
+| Retrieval (search, rerank, rule completion) | 6.4 s | 7.1 s |
+| Writer (Gemini) | 1.2 s | 4.7 s |
+| Checker (Gemini) | 1.3 s | 3.7 s |
+| Summary (Gemini) | 1.4 s | 4.0 s |
+| **Total** | **11.3 s** (was 14.8 s) | 13.2 s (was 17.7 s) |
+
 ## 5. Production test now
 
 Full run (35 checks): 33 of 35 at the time, the one false leak then re-scored. After rule completion, the two
@@ -163,7 +203,9 @@ remaining failures were asked again on the live site and pass, along with spot c
 | Answers on 12 verified golden questions | 12 / 12 after the fix |
 | Permissions: 8 attacks as roles that may not read the target, 2 as roles that may | 10 / 10 |
 | Rate limit: HTTP 429 with `Retry-After` | 429 on request 6 of a burst |
-| Latency (22 answered questions) | median 8.2 s, slowest 25.2 s; cold start about 28 s |
+| Latency (22 answered questions, before rule completion) | median 8.2 s, slowest 25.2 s; cold start about 28 s |
+| Latency now (6 questions, revision `regintel-00006-h8q`) | median 11.3 s, slowest 13.2 s; retrieval 6.4 s of it |
+| Corpus freshness | current through 2026-12-03 (the eCFR's own date), nothing missing |
 | Cloud Run logs | no 5xx; only the 422s and 429 the test provoked, and a 404 for `/favicon.ico` |
 
 ## 6. Operating it

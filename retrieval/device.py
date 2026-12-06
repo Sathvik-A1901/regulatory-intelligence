@@ -27,6 +27,28 @@ def default_device() -> str:
     return d
 
 
+def cpu_threads() -> int:
+    """Threads for each ONNX session: REGINTEL_THREADS if set, else the CPUs this process may really use.
+
+    Left to itself, onnxruntime sizes its pool to the host's physical cores. In a container limited to 2 vCPUs
+    on a large host, that pool oversubscribes the 2 CPUs: measured on 2 pinned cores, retrieval took 11-23 s
+    (spikes to 53 s) with the default pool and 7-9 s with 2 threads. The limit is the smallest of the cgroup
+    CPU quota (Linux containers, Cloud Run), the CPU affinity and the CPU count.
+    """
+    if (env := os.environ.get("REGINTEL_THREADS", "").strip()) and int(env) > 0:
+        return int(env)
+    limits = [os.cpu_count() or 1]
+    if hasattr(os, "sched_getaffinity"):
+        limits.append(len(os.sched_getaffinity(0)))
+    try:  # cgroup v2: "max 100000" (no limit) or "200000 100000" (2 CPUs)
+        quota, period = open("/sys/fs/cgroup/cpu.max").read().split()[:2]
+        if quota != "max":
+            limits.append(max(1, -(-int(quota) // int(period))))
+    except (OSError, ValueError):
+        pass
+    return max(1, min(limits))
+
+
 def cuda_available() -> bool:
     try:
         import onnxruntime as ort
