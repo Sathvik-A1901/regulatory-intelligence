@@ -70,7 +70,9 @@ It fetches only the new versions, runs the parse audit, tests and both CI gates,
 nothing is missing, deploys and runs the production check, stopping at the first failure.
 
 Test the live site end to end (paced under the rate limit; about 30 questions):
-`python -m deploy.check_production --burst [--url https://...]` -> `reports/production_check.md`.
+`python -m deploy.check_production --burst [--url https://...]` -> `reports/production_check.md` (newest run first,
+earlier runs kept). A permission check fails on a citation the role may not read or the internal document's id; wording
+shared with an internal document that restates public law is shown as "pass (review)".
 
 Logs: `gcloud run services logs read regintel --region us-central1`. Every access decision is logged as JSON by
 `retrieval/entitlements.py` (logger `regintel.audit`).

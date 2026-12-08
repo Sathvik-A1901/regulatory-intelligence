@@ -35,6 +35,7 @@ class SourceText:
     aliases: list[str] = field(default_factory=list)  # forms this part refers to: ['Closing Disclosure']
     sample: bool = False  # quotes sample wording ("XYZ Bank may disclose: '...insured up to $250,000...'")
     other_law: list[str] = field(default_factory=list)  # other laws it names: ['Regulation C', '12 CFR part 1003']
+    covers: list[str] = field(default_factory=list)  # list items appended to a lead-in passage ('1026.32(a)(1)(i)(A)')
 
 
 @dataclass

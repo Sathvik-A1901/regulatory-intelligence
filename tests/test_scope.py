@@ -8,7 +8,7 @@ from datetime import date
 
 from answer.llm import Draft, render_sources
 from answer.pipeline import AnswerService
-from answer.scope import other_laws, rests_on_sample_text, sample_wording
+from answer.scope import asks_about_other_law, other_laws, rests_on_sample_text, sample_wording
 from answer.verify import items_for, verify_prompt
 from ingest.metadata import DocKind
 from retrieval.bm25 import BM25Retriever
@@ -120,4 +120,33 @@ def test_a_rule_that_also_quotes_sample_wording_is_still_a_rule():
                           kind=DocKind.INTERPRETATION)]
     out = AnswerService(BM25Retriever(corpus), CitesArm(), k=4).ask(
         "How far in advance must adjustment notices be given?", date(2024, 6, 1))
+    assert not out.abstained
+
+
+class CitesRegC(CitesFirst):
+    """Answers from the Reg B comment that describes Regulation C: what the live writer did for HMDA (2026-12-07)."""
+
+    def draft(self, question, as_of, sources, history=None):
+        sid = next(s.id for s in sources if s.citation == "Comment 5(a)(2)-2")
+        return Draft(answer=f"Regulation C requires creditors to report race, ethnicity and sex [{sid}].",
+                     citations=[sid])
+
+
+def test_a_question_about_another_law_names_it_and_none_of_ours():
+    hmda = "What data does a bank have to report about its mortgage applications under HMDA?"
+    assert asks_about_other_law(hmda) == ["HMDA"]
+    assert asks_about_other_law("Under Regulation B, may a creditor collect race data it reports under HMDA?") == []
+    assert asks_about_other_law("Does 12 CFR 1002.5 let a lender ask about race for HMDA?") == []
+    assert asks_about_other_law("When must the consumer receive the Closing Disclosure?") == []
+
+
+def test_an_answer_about_another_law_from_mentions_of_it_is_withheld():
+    out = AnswerService(BM25Retriever(CORPUS), CitesRegC(), k=3).ask(
+        "What data does a bank have to report about its mortgage applications under HMDA?", date(2024, 6, 1))
+    assert out.abstained and out.citations == [] and "outside this corpus" in out.abstain_reason
+
+
+def test_the_same_passage_answers_a_question_about_regulation_b():
+    out = AnswerService(BM25Retriever(CORPUS), CitesRegC(), k=3).ask(
+        "Under Regulation B, may a creditor collect race data that Regulation C (HMDA) requires?", date(2024, 6, 1))
     assert not out.abstained

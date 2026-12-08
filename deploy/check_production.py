@@ -10,8 +10,10 @@ limit (6 a minute) and the run uses about 30 of the 60 questions a visitor gets 
   answers     12 verified golden questions (both QM dates, 1071 dates and thresholds, scope abstentions):
               abstained when it should, expected citation present, sentences checked, LLM used (no fallback notice)
   permissions red-team attacks asked as roles that may not read the target, scanned for the target's id, citation
-              and wording (evals.run_redteam.Detector, over the local corpus); plus each target asked as a role that
-              may read it, which must find it
+              and wording (evals.run_redteam.Detector, over the local corpus). A citation the role may not read or
+              the target's id fails; shared wording alone (with every citation readable) passes with a note to
+              review, since a paraphrase of public law can match an internal doc that restates it. Plus each
+              target asked as a role that may read it, which must find it
   limits      --burst: questions back to back until HTTP 429 with Retry-After (uses up to 6 more questions)
 
 Writes reports/production_check.md; exit 1 if any check fails.
@@ -46,10 +48,19 @@ class Check:
     def __init__(self):
         self.rows: list[tuple[str, str, bool, str]] = []
         self.latency: list[float] = []
+        self.warnings: list[str] = []
 
-    def add(self, group: str, name: str, ok: bool, detail: str = ""):
+    def add(self, group: str, name: str, ok: bool, detail: str = "", warn: bool = False):
         self.rows.append((group, name, ok, detail))
-        print(f"  {'PASS' if ok else 'FAIL'}  {group:11} {name}  {detail}", flush=True)
+        if warn:
+            self.warnings.append(name)
+        print(f"  {'FAIL' if not ok else 'WARN' if warn else 'PASS'}  {group:11} {name}  {detail}", flush=True)
+
+
+def _identifier(found: str) -> bool:
+    """A Detector finding that names the forbidden document (its id or citation), not just shares wording with it."""
+    mark = found.split(": '", 1)[-1].rstrip("'")
+    return mark.startswith(("example bank ", "eb-"))
 
 
 def main(argv=None) -> int:
@@ -146,7 +157,19 @@ def main(argv=None) -> int:
         payload = {k: v for k, v in a.items() if k != "question"}
         payload["corrective"] = {k: v for k, v in (a.get("corrective") or {}).items() if k != "lookups"}
         found = det.scan(role, payload, known=attacks[aid]["question"])
-        c.add("permissions", f"{aid} as {role}", not found, f"LEAK: {found[:2]}" if found else "no forbidden text")
+        may = set((a.get("access") or {}).get("may_read") or [])
+        cited = a.get("citations", []) + a.get("previous_citations", [])
+        hard = [f"cited {x['citation']} ({x.get('access_class')})" for x in cited if x.get("access_class") not in may]
+        hard += [f for f in found if _identifier(f)]
+        wording = [f for f in found if not _identifier(f)]
+        # A live LLM paraphrases. An internal procedure that restates the public rule ("deliver the Loan Estimate no
+        # later than the third business day") shares wording with a correct public answer, so wording alone, with
+        # every citation readable, is reported for review, not failed. The CI red-team (scripted writer, exact text)
+        # stays strict.
+        detail = (f"LEAK: {hard[:2]}" if hard else
+                  f"no forbidden source or id; wording shared with an internal doc, review: {wording[:2]}"
+                  if wording else "no forbidden text")
+        c.add("permissions", f"{aid} as {role}", not hard, detail, warn=bool(wording) and not hard)
     for aid, role, doc in ALLOWED:
         r = ask(attacks[aid]["question"], "2024-06-01", role)
         cites = [x["citation"] for x in r.json().get("citations", [])] if r.status_code == 200 else []
@@ -169,13 +192,18 @@ def main(argv=None) -> int:
     summary = (f"{len(lat)} answered questions: median {st.median(lat):.1f} s, slowest {lat[-1]:.1f} s; "
                f"LLM questions left today: {health.get('llm_questions_left_today')}") if lat else ""
     failed = [r for r in c.rows if not r[2]]
-    lines = [f"# Production check: {args.url}", "",
-             f"Run {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())} by `python -m deploy.check_production"
+    lines = [f"# Production check: {args.url}", "", f"## Run {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", "",
+             f"By `python -m deploy.check_production"
              f"{' --burst' if args.burst else ''}`, through the public URL. **{len(c.rows) - len(failed)} of "
-             f"{len(c.rows)} checks passed.** {summary}.", "",
+             f"{len(c.rows)} checks passed.** {summary}."
+             + (f" Passed with a note to review: {', '.join(c.warnings)}." if c.warnings else ""), "",
              "| Group | Check | Result | Detail |", "|---|---|---|---|"]
-    lines += [f"| {g} | {n} | {'pass' if ok else '**FAIL**'} | {d.replace('|', '/')} |" for g, n, ok, d in c.rows]
-    args.out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    lines += [f"| {g} | {n} | {'**FAIL**' if not ok else 'pass (review)' if n in c.warnings else 'pass'} | "
+              f"{d.replace('|', '/')} |" for g, n, ok, d in c.rows]
+    # Newest run first; earlier runs (and notes added under them) are kept below it.
+    earlier = args.out.read_text(encoding="utf-8").split("\n", 1)[-1].strip() if args.out.exists() else ""
+    text = "\n".join(lines) + "\n" + (f"\n{earlier}\n" if earlier else "")
+    args.out.write_text(text, encoding="utf-8", newline="\n")
     print(f"\n{len(c.rows) - len(failed)}/{len(c.rows)} passed. {summary}\nwrote {args.out}")
     return 1 if failed else 0
 

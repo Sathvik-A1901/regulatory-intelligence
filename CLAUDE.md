@@ -385,7 +385,7 @@ LLM for later phases: Anthropic API (not used yet).
 - Full eval, RTX 4060 laptop: llama3.2 (3B) declined 40/41 answerable (sets outside_scope=true with a reason like
   "Regulation B" for plain Reg Z questions), faithfulness 0.059. llama3 (8B) declined 21/43, faithfulness 0.468,
   abstained 3/5 when it should, 33 statements removed. Reports: reports/answer_eval_ollama_{llama3.2,llama3}.md.
-  Not comparable to Gemini; README keeps the Gemini run-3 numbers (before the scope fix). The full Gemini re-run
+  Not comparable to Gemini; README now has the 2026-12-07 full Gemini run. The earlier full Gemini re-run
   after the scope fix stopped on quota (2026-12-04) and is still to do.
 
 ## Permission red-team (2026-12-05)
@@ -552,6 +552,52 @@ LLM for later phases: Anthropic API (not used yet).
 - Live after (rev regintel-00006-h8q, 6 questions, all correct): median 14.8 -> 11.3 s; retrieval 6.4 s
   (median), writer 1.2, check 1.3, summary 1.4. Retrieval on 2 vCPU is now the main cost; next levers: 4 vCPU,
   rerank depth 30 -> 20 (needs a recall check), or skipping the summary call.
+
+## Pending checks done (2026-12-07)
+- refresh.ps1 end to end: nothing new on the eCFR, all gates passed, deployed; production check 34/35. The failure,
+  le-verbatim as public, was a paraphrase of public 1026.19(e)(1)(iii) sharing a shingle with EB-SOP-LE-01, which
+  restates that rule. Embedding-similarity filtering rejected (restatements 0.80-0.82, bank-only fact 0.816).
+  check_production now fails only on structural evidence (a cited access class outside may_read, the doc's id or
+  citation); wording-only overlap passes as "review". CI red-team unchanged (strict). refresh.ps1 now says the
+  revision is live when a post-deploy step fails; check_production keeps earlier runs in its report.
+- Re-run: 35/35, median 11.6 s; slowest 92 s = Gemini 503 on the checker then 30 s timeouts on both fallbacks.
+- Full Gemini eval (flash-lite, after scope fix + rule completion): abstained when should 6/6 (was 4/6), false
+  abstentions 5/43 (was 3; new: hpml-escrow draft cited nothing, high-cost APR thresholds judged unsupported),
+  citation recall 0.895 (0.775), precision 0.531, coverage 0.783, faithfulness 0.913 (0.935), 10 removed.
+- Still to observe: first scheduled corpus-freshness workflow (Mon 2026-12-07 06:17 UTC); live daily re-check
+  (checked_at 2026-12-07T01:06:40, due after 2026-12-08 01:06 UTC; each deploy resets it).
+
+## False abstentions: lead-ins and list items (2026-12-07)
+- 5/43 wrongly declined (Gemini run 4). Causes: 1026.32(a)(1)(i) "... by more than:" cited without its items (A)-(C)
+  (checker: thresholds not stated); 1026.35(b)(3)(i)(A)/(B) retrieved without their lead-in and cited by citation
+  string, not S# (dropped); TILA amounts in Comment 3(b)-3 items never retrieved; rescission-plain only gets H-9.
+- answer/pipeline.py: _LEVEL (one level: (A), .xv, ", (3)"), _LEAD_IN (ends ':' or "stated/listed/set forth/shown
+  below ... ."), _items_in_order (roman only when every item is a numeral). AnswerService.complete(c, flt): a lead-in
+  carries its in-force admitted items (LIST_ITEMS 24, LIST_WORDS 400), an item is prefixed with its lead-in;
+  SourceText.covers lists appended item citations. source(..., flt=) used for S# passages and lookups (not P#).
+  lead_ins(): an item retrieved without its lead-in brings it (cap 3, no scoring). check(): _ids_for maps a draft
+  citation given by name to its S# (exact, covered item, or a parent naming <= NAMED_PARAGRAPHS=4 sent paragraphs).
+- Tried and removed: comment completion (other top-level comments on the same provision, cross-encoder scored):
+  MiniLM ranked Comment 3(b)-3 near the bottom (-10.4) under both phrasings; no gain.
+- Found while fixing: the corrective search brought Comment 35(c)(2)(ii)-3.xi ("the threshold amount is $32,400",
+  HPML appraisal) and the writer gave it as the TILA threshold, checker 2/2 supported. The item prefix fixes it.
+- Results: source recall 38/43 unchanged (avg passages 11.7 -> 13.4). Gemini run 5 (complete): false abstentions
+  5 -> 1/43, abstention accuracy 0.959, should-abstain 5/6 (HMDA answered once, then declined 3/3), recall 0.869,
+  precision 0.510, coverage 0.809, faithfulness 0.911. Repeats: high-cost 3/3 (was 0/3 fail), HPML escrow 3/3,
+  TILA answered with $71,900 (2025) from Comment 3(b)-3.xvi or the rule without a figure. Run 6 stopped on Gemini
+  daily quota (13 errors); report kept at run 5. Red-team 0/51 every variant, control 49/49, side channel 0/74.
+- Deployed 2026-12-07 23:49 UTC as regintel-00008-zxw (corpus current through 2026-12-04). Live spot checks: high-cost
+  APR answered (1026.32(a)(1)(i), 6.5/8.5 points, 2/2 supported), HPML escrow answered (1026.35(b)(3)(i), 1/1), TILA
+  2025 declined (known gap), HMDA answered from Reg B comments describing Regulation C (should abstain).
+- HMDA watch: since the fix, answered 2 of 5 asks (eval run 5, live) vs declined in the runs just before. The fix
+  changes its passages: lead_ins adds 1002.5(a)(4) (permitted collection under Regulation C) with its items.
+- Fixed: answer/scope.asks_about_other_law(question) = other_laws(question) unless the question also names Reg
+  Z/B/E, TILA, ECOA, EFTA or part 1026/1002/1005. Pipeline (after the sample-wording withhold): an answer is
+  withheld as outside the corpus when the question asks about another law and every cited passage has an
+  other_law mark. Only golden item affected: oos-hmda-reporting. Gemini: HMDA withheld 3/3 (the writer answered
+  and the checker supported every time); regb-statement-of-reasons still answered. tests/test_scope.py +3.
+  Deployed 2026-12-08 00:08 UTC as regintel-00009-4qk: live HMDA withheld (outside the corpus), high-cost APR
+  and Reg B notification timing still answered correctly.
 
 1. Week 3, remaining:
    a. Golden set: 49/49 verified; keep expanding toward ~200 (~30 as-of pairs, ~20 abstentions); decide

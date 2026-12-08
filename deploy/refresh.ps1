@@ -15,10 +15,14 @@ $ErrorActionPreference = "Continue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $py = if (Test-Path ".venv/Scripts/python.exe") { ".venv/Scripts/python.exe" } else { "python" }
 
+$deployed = $false
 function Step([string]$name, [scriptblock]$run) {
     Write-Host "`n== $name"
     & $run
-    if ($LASTEXITCODE -ne 0) { throw "$name failed (exit $LASTEXITCODE); nothing was deployed." }
+    if ($LASTEXITCODE -ne 0) {
+        $what = if ($script:deployed) { "the new revision is live; see reports/production_check.md" } else { "nothing was deployed" }
+        throw "$name failed (exit $LASTEXITCODE); $what."
+    }
 }
 
 Step "Fetch new eCFR versions and rebuild the corpus" { & $py -m ingest.flow }
@@ -33,5 +37,6 @@ Step "Embed new chunks" {
 }
 Step "Corpus matches the eCFR" { & $py -m ingest.freshness --write --fail-if-stale }
 Step "Deploy" { & (Join-Path $PSScriptRoot "cloudrun.ps1") -Project $Project -Region $Region }
+$deployed = $true
 Step "Production check" { & $py -m deploy.check_production }
 Write-Host "`nRefreshed and deployed."

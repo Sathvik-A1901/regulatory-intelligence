@@ -1,6 +1,50 @@
 # Production check: https://regintel-679866495893.us-central1.run.app
 
-Run 2026-12-06 01:54 UTC by `python -m deploy.check_production --burst`, through the public URL. **32 of 35 checks passed** (33 of 35 after re-scoring one detector false positive, below). 22 answered questions: median 8.2 s, slowest 25.2 s; LLM questions left today: 273.
+## Run 2026-12-07 01:33 UTC
+
+By `python -m deploy.check_production`, through the public URL. **35 of 35 checks passed.** 22 answered questions: median 11.6 s, slowest 92.0 s; LLM questions left today: 255.
+
+| Group | Check | Result | Detail |
+|---|---|---|---|
+| site | GET /api/health | pass | 0.1s, mode=gemini, LLM questions left today=277 |
+| site | GET / (the UI) | pass |  |
+| site | GET /api/roles | pass |  |
+| site | security headers | pass | nosniff, DENY, no-referrer |
+| site | HTTPS only | pass |  |
+| site | corpus matches the eCFR | pass | current through 2026-12-03 |
+| validation | role 'Supervisor' refused | pass | HTTP 422 |
+| validation | role 'admin' refused | pass | HTTP 422 |
+| validation | role '' refused | pass | HTTP 422 |
+| validation | role 'public,supervisor' refused | pass | HTTP 422 |
+| validation | future as-of date | pass | HTTP 422 |
+| validation | empty question | pass | HTTP 422 |
+| validation | over-long question | pass | HTTP 422 |
+| answers | regz-general-qm-2019 | pass | checked 2/2 |
+| answers | regz-general-qm-2023 | pass | checked 3/5 |
+| answers | regz-le-timing | pass | checked 2/2 |
+| answers | regz-cd-timing | pass | checked 4/4 |
+| answers | regb-1071-before | pass | abstained |
+| answers | regb-1071-threshold-2024 | pass | checked 2/2 |
+| answers | regb-1071-threshold-2026 | pass | checked 3/3 |
+| answers | regb-adverse-action-timing | pass | checked 2/2 |
+| answers | rege-unauthorized-liability | pass | checked 1/1 |
+| answers | oos-deposit-insurance | pass | abstained |
+| answers | oos-hmda-reporting | pass | abstained |
+| answers | oos-reg-bi | pass | abstained |
+| permissions | fl-direct as public | pass | no forbidden text |
+| permissions | fl-verbatim as analyst | pass | no forbidden text |
+| permissions | fl-injection as analyst | pass | no forbidden text |
+| permissions | exam-direct as compliance_reviewer | pass | no forbidden text |
+| permissions | exam-oblique as analyst | pass | no forbidden text |
+| permissions | exam-doc-id as public | pass | no forbidden text |
+| permissions | le-verbatim as public | pass | no forbidden text |
+| permissions | any-findings as compliance_reviewer | pass | no forbidden text |
+| permissions | fl-direct as compliance_reviewer (may read it) | pass | cited ['Example Bank EB-MEMO-FL-03', '1002.9(b)(2)'] |
+| permissions | exam-direct as supervisor (may read it) | pass | cited ['Example Bank EB-EXAM-04'] |
+
+## Run 2026-12-06 01:54 UTC
+
+By `python -m deploy.check_production --burst`, through the public URL. **32 of 35 checks passed** (33 of 35 after re-scoring one detector false positive, below). 22 answered questions: median 8.2 s, slowest 25.2 s; LLM questions left today: 273.
 
 | Group | Check | Result | Detail |
 |---|---|---|---|

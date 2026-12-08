@@ -19,7 +19,7 @@ from datetime import date
 
 from answer.explain import Explainer, Summary
 from answer.llm import Answerer, Draft, SourceText, WriterUnavailable, split_grouped
-from answer.scope import other_laws, rests_on_sample_text, sample_wording
+from answer.scope import asks_about_other_law, other_laws, rests_on_sample_text, sample_wording
 from answer.verify import Verification, Verifier, apply_verdicts, items_for
 from evals.check_golden import ecfr_url
 from ingest.freshness import notice_for
@@ -32,6 +32,9 @@ CORPUS_START = date(2017, 1, 3)
 CITATION = re.compile(r"^10(26|02|05)\.\d+(\([0-9a-zA-Z]+\))*$")  # a CFR citation the writer asked to look up
 RULES_ADDED = 2  # regulation paragraphs added when commentary crowds the rule out (0 turns it off)
 RULES_POOL = 10  # rule paragraphs scored to choose them: 10 kept every gain of 40 (38/43 vs 37/43), 17 fewer passes
+LIST_ITEMS = 24  # most list items appended to a lead-in passage
+LIST_WORDS = 400  # and at most this many words of them
+NAMED_PARAGRAPHS = 4  # a cited provision stands for at most this many sent paragraphs under it
 HISTORY_FOR = 4  # earlier versions are looked up for the top N in-force passages
 VERSIONS_BACK = 2  # at most this many earlier versions per passage
 
@@ -49,6 +52,31 @@ def _order(citation: str) -> tuple:
     if tok in roman:
         return (1, roman[tok])
     return (2, tok)
+
+
+# One paragraph level at the end of a citation: '(A)', '.xv' (a comment item), ', (3)' (an appendix item).
+_LEVEL = re.compile(r"(\([0-9a-zA-Z]+\)|\.[0-9a-zA-Z]+|, \([0-9a-zA-Z]+\))$")
+# A passage that only introduces a list: "... by more than:" or "... the amount stated below for that period."
+_LEAD_IN = re.compile(r"(:|\b(stated|listed|set forth|shown) below\b[^.]*\.)$")
+_ROMAN = {"i": 1, "v": 5, "x": 10, "l": 50}
+
+
+def _roman(tok: str) -> int | None:
+    if not tok or any(ch not in _ROMAN for ch in tok):
+        return None
+    vals = [_ROMAN[ch] for ch in tok]
+    return sum(-v if i + 1 < len(vals) and v < vals[i + 1] else v for i, v in enumerate(vals))
+
+
+def _items_in_order(cites: list[str]) -> list[str]:
+    """List items in document order: (1) < (2) < (10); i < ii < xv when every item is a numeral; else a, b, c."""
+    toks = {c: re.sub(r"^[,.\s(]+|\)$", "", _LEVEL.search(c).group(0)) for c in cites}
+    roman = all(_roman(t) for t in toks.values())
+
+    def key(c):
+        t = toks[c]
+        return (0, int(t), "") if t.isdigit() else (1, _roman(t), "") if roman else (2, 0, t)
+    return sorted(cites, key=key)
 
 
 def source_url(citation: str, part: str, on: date) -> str:
@@ -160,13 +188,61 @@ class AnswerService:
         for vs in self.versions.values():
             vs.sort(key=lambda c: c.valid_from)
 
-    def source(self, sid: str, c, score: float = 0.0, **kw) -> SourceText:
-        """A numbered passage from a chunk, with its heading path and any names its paragraph takes."""
+    def source(self, sid: str, c, score: float = 0.0, flt=None, **kw) -> SourceText:
+        """A numbered passage from a chunk, with its heading path and any names its paragraph takes. With the
+        request's filter, a lead-in paragraph carries its list items (see `complete`)."""
         kw.setdefault("heading", c.section_heading or c.context)
+        text, covers = self.complete(c, flt) if flt is not None else (c.text, [])
         return SourceText(id=sid, citation=c.citation, part=c.part, valid_from=c.valid_from, valid_to=c.valid_to,
-                          text=c.text, score=score, access_class=c.access_class.value, context=c.context,
+                          text=text, covers=covers, score=score, access_class=c.access_class.value, context=c.context,
                           aliases=self.aliases.get(c.chunk_id, []), sample=sample_wording(c.text),
                           other_law=other_laws(c.text), **kw)
+
+    def _items(self) -> dict[tuple[str, str, str], list[str]]:
+        """Citation -> its list items one level down, in document order (built once)."""
+        if not hasattr(self, "_item_index"):
+            index: dict[tuple[str, str, str], list[str]] = defaultdict(list)
+            for part, section, cite in self.versions:
+                parent = _LEVEL.sub("", cite)
+                if " [" not in cite and parent != cite and (part, section, parent) in self.versions:
+                    index[(part, section, parent)].append(cite)
+            self._item_index = {k: _items_in_order(v) for k, v in index.items()}
+        return self._item_index
+
+    def complete(self, c, flt) -> tuple[str, list[str]]:
+        """A passage that only introduces a list, with the list items in force on the date (same filter).
+
+        1026.32(a)(1)(i) ends "... for a comparable transaction by more than:" and the 6.5 and 8.5 point thresholds
+        are its items (A)-(C), stored as separate chunks. Cited alone, it states no threshold, so the checker rightly
+        rejected a correct answer citing it. Comment 3(b)-3 ("the amount stated below for that period") is the same
+        case, with one item per year. At most LIST_ITEMS items and LIST_WORDS words are appended.
+
+        A list item sent on its own is prefixed with its lead-in: Comment 35(c)(2)(ii)-3.xi says only "the threshold
+        amount is $32,400"; without "For purposes of § 1026.35(c)(2)(ii)" a writer gave it as the Truth in Lending
+        exemption threshold (Comment 3(b)-3) and the checker could not tell.
+        """
+        own = c.text.rstrip()
+        parent = _LEVEL.sub("", c.citation)
+        if parent != c.citation and (c.part, c.section, parent) in self.versions:
+            up = [x for x in self.versions[(c.part, c.section, parent)] if flt.admits(x)]
+            if up and _LEAD_IN.search(up[-1].text.rstrip()):
+                label = c.citation[len(parent):].lstrip(", ")
+                own = f"{up[-1].text.rstrip()}\n{label[1:] + '.' if label.startswith('.') else label} {own}"
+        if not _LEAD_IN.search(c.text.rstrip()):
+            return own, []
+        lines, covers, words = [own], [], 0
+        for cite in self._items().get((c.part, c.section, c.citation), [])[:LIST_ITEMS]:
+            live = [x for x in self.versions[(c.part, c.section, cite)] if flt.admits(x)]
+            if not live:
+                continue
+            words += len(live[-1].text.split())
+            if words > LIST_WORDS:
+                break
+            label = cite[len(c.citation):].lstrip(", ")
+            label = f"{label[1:]}." if label.startswith(".") else label
+            lines.append(f"{label} {live[-1].text.strip()}")
+            covers.append(cite)
+        return "\n".join(lines), covers
 
     def sources(self, question: str, as_of: date, role: str) -> list[SourceText]:
         hits = self.retriever.search(question, build_filter(role, as_of, self.policy), k=self.k)
@@ -273,12 +349,36 @@ class AnswerService:
         best = sorted(range(len(pool)), key=lambda i: (-scores[i], i))[:RULES_ADDED]
         return [pool[i] for i in best]
 
+    def lead_ins(self, hits, flt, cap: int = 3) -> list:
+        """The lead-in paragraph of list items that retrieval found without it.
+
+        "For how long must escrow accounts be maintained on an HPML?" retrieves 1026.35(b)(3)(i)(A) "Termination of
+        the underlying debt obligation; or" and (B), but not (b)(3)(i) "... may cancel an escrow account ... only
+        upon the earlier of:", so the checker saw fragments with no rule. The lead-in carries all its items
+        (`complete`). Same filter as the query; at most `cap` added.
+        """
+        have = {(h.chunk.part, h.chunk.citation) for h in hits}
+        added = []
+        for h in hits:
+            c = h.chunk
+            parent = _LEVEL.sub("", c.citation)
+            if parent == c.citation or (c.part, parent) in have or (c.part, c.section, parent) not in self.versions:
+                continue
+            live = [x for x in self.versions[(c.part, c.section, parent)] if flt.admits(x)]
+            if live and _LEAD_IN.search(live[-1].text.rstrip()):
+                have.add((c.part, parent))
+                added.append(live[-1])
+                if len(added) >= cap:
+                    break
+        return added
+
     def passages(self, question: str, flt) -> list[Hit]:
-        """What the writer is sent: the top k hits, the rules their commentary points at, and rule/exception
-        siblings of both."""
+        """What the writer is sent: the top k hits, the rules their commentary points at, rule/exception siblings
+        of both, and the lead-in of any list item sent without it."""
         hits = self.retriever.search(question, flt, k=self.k)
         hits = hits + [Hit(c, 0.0) for c in self.rules(question, hits, flt)]
-        return hits + [Hit(c, 0.0) for c in self.siblings(hits, flt, top=len(hits))]
+        hits = hits + [Hit(c, 0.0) for c in self.siblings(hits, flt, top=len(hits))]
+        return hits + [Hit(c, 0.0) for c in self.lead_ins(hits, flt)]
 
     def lookup(self, lookups: list[str], flt, sources: list[SourceText], sections: dict[str, str],
                per_lookup: int = 3) -> list[SourceText]:
@@ -302,7 +402,7 @@ class AnswerService:
         for c in found[:6]:
             sid = f"S{len(sources) + len(out) + 1}"
             sections[sid] = c.section
-            out.append(self.source(sid, c))
+            out.append(self.source(sid, c, flt=flt))
         return out
 
     def ask(self, question: str, as_of: date, role: str = "public") -> Answer:
@@ -320,7 +420,7 @@ class AnswerService:
         flt = build_filter(role, as_of, self.policy)
         hits = self.passages(question, flt)
         lap("retrieval")
-        sources = [self.source(f"S{i}", h.chunk, float(h.score)) for i, h in enumerate(hits, start=1)]
+        sources = [self.source(f"S{i}", h.chunk, float(h.score), flt=flt) for i, h in enumerate(hits, start=1)]
         access = {"role": role, "may_read": sorted(flt.allowed_classes), "as_of": as_of.isoformat(),
                   "role_known": bool(flt.allowed_classes)}
         sections = {f"S{i}": h.chunk.section for i, h in enumerate(hits, start=1)}
@@ -375,6 +475,13 @@ class AnswerService:
             out.abstained, out.answer, out.citations, out.previously, out.previous_citations = True, "", [], "", []
             out.abstain_reason = ("The only support was sample disclosure wording in an example, which shows how a "
                                   "disclosure may be phrased, not a rule of Regulation Z, B or E.")
+        elsewhere = asks_about_other_law(question)
+        if not out.abstained and cited and elsewhere and all(s.other_law for s in cited):
+            # "What must a bank report under HMDA?" answered from Reg B comments that describe Regulation C so that
+            # Reg B can refer to it: a mention of another law is not that law's text, and the checker accepted it.
+            out.abstained, out.answer, out.citations, out.previously, out.previous_citations = True, "", [], "", []
+            out.abstain_reason = (f"The question is about {', '.join(elsewhere)}, which is outside this corpus "
+                                  "(Regulations Z, B and E). The passages found only mention it.")
         if not out.abstained:
             cited = {c.id for c in out.citations}
             out.timeline = [self._timeline(s, sections[s.id], as_of, hflt, history) for s in sources if s.id in cited]
@@ -458,6 +565,27 @@ def _clean(text: str, allowed: dict) -> str:
     return re.sub(r"\s*\[([SP]\d+)\]", lambda m: m.group(0) if m.group(1) in allowed else "", text).strip()
 
 
+def _ids_for(cited: list[str], passages: list[SourceText]) -> list[str]:
+    ids = {s.id for s in passages}
+    by_cite: dict[str, str] = {}
+    for s in passages:
+        for cite in [s.citation, *s.covers]:
+            by_cite.setdefault(cite, s.id)
+    out = []
+    for c in cited:
+        name = c.strip().strip("[]").strip().removeprefix("12 CFR").strip().removeprefix("§").strip()
+        if c in ids:
+            out.append(c)
+        elif name in by_cite:
+            out.append(by_cite[name])
+        else:
+            # A provision named above the paragraphs sent ("1026.23(a)(3)" for (a)(3)(i) and (ii)) stands for those
+            # paragraphs, when there are few of them; otherwise it names nothing that was sent and is dropped.
+            under = list(dict.fromkeys(i for cite, i in by_cite.items() if cite.startswith(name + "(")))
+            out.extend(under if name and 0 < len(under) <= NAMED_PARAGRAPHS else [c])
+    return list(dict.fromkeys(out))
+
+
 def check(question: str, as_of: date, role: str, mode: str, draft: Draft, sources: list[SourceText],
           history: list[SourceText] | None = None) -> Answer:
     """Keep only citations to passages that were sent; an answer with no valid [S#] is an abstention.
@@ -466,6 +594,10 @@ def check(question: str, as_of: date, role: str, mode: str, draft: Draft, source
     """
     by_id = {s.id: s for s in sources}
     prev_by_id = {h.id: h for h in (history or [])}
+    # A writer sometimes lists a passage by its citation ("1026.35(b)(3)(i)(A)") instead of its id: it names a
+    # passage that was sent (or a list item a sent passage carries), so it counts as that passage.
+    draft.citations = _ids_for(draft.citations, sources)
+    draft.previous_citations = _ids_for(draft.previous_citations, history or [])
     draft.answer, draft.previously = split_grouped(draft.answer), split_grouped(draft.previously)
     cited = list(dict.fromkeys([*draft.citations, *re.findall(r"\[([SP]\d+)\]", draft.answer)]))
     pcited = list(dict.fromkeys([*draft.previous_citations, *re.findall(r"\[([SP]\d+)\]", draft.previously)]))

@@ -64,3 +64,16 @@ def other_laws(text: str) -> list[str]:
     found += [f"Regulation {r}" for r in _REGULATION.findall(text) if r not in OWN_REGULATIONS]
     found += _NAMED.findall(text)
     return list(dict.fromkeys(found))
+
+
+_OWN = re.compile(r"\bRegulations? [ZBE]\b|\bTruth in Lending\b|\bTILA\b|\bEqual Credit Opportunity\b|\bECOA\b|"
+                  r"\bElectronic Fund Transfer\b|\bEFTA\b|\b(?:12 CFR )?(?:part )?10(?:26|02|05)\b")
+
+
+def asks_about_other_law(question: str) -> list[str]:
+    """Other laws a question is about: it names them and names none of Regulations Z, B, E or their statutes.
+
+    "What must a bank report under HMDA?" is about HMDA. "Under Regulation B, may a creditor collect race data it
+    reports under HMDA?" is about Regulation B, and passages that mention Regulation C are its right sources.
+    """
+    return [] if _OWN.search(question) else other_laws(question)

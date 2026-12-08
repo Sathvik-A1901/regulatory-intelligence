@@ -74,17 +74,30 @@ Measured on the golden set: **49 questions, each verified against the eCFR text 
 | Permission red-team: restricted text reaching the writer, checker or response | **0 leaks** in 51 attacks × 3 retrievers (a retriever that ignores the role: 49 of 49 leak) |
 | Side channel: rankings changed by text the role may not read | **0 of 74** questions, every role below supervisor (was 3 for public with hybrid + rerank, 13 with BM25) |
 | Retrieval recall@10 / MRR (hybrid + MiniLM rerank) | 0.767 / 0.485 (BM25 alone: 0.558 / 0.249) |
-| Faithfulness: statements supported by their cited passages | **0.935** (dev 0.956, held-out test 0.900) |
-| Abstention accuracy | 0.898 |
-| Answerable questions wrongly declined | 3 of 43 |
-| Citation recall / precision | 0.775 / 0.475 (extractive baseline: 0.500 / 0.256) |
+| Faithfulness: statements supported by their cited passages | **0.911** (dev 0.922, held-out test 0.896) |
+| Abstention accuracy | **0.959** (0.898 before the list-item fixes below) |
+| Out-of-scope questions declined | 5 of 6 in that run; the one miss (HMDA, answered from mentions of Regulation C) is now withheld by the out-of-scope check, 3 of 3 |
+| Answerable questions wrongly declined | **1 of 43** (was 5) |
+| Citation recall / precision | **0.869** / 0.510 (0.775 / 0.475 before rule completion; extractive baseline: 0.500 / 0.256) |
 | Expected citation reaches the writer (43 answerable, no LLM) | **38 of 43** with rule completion (33 without; none lost) |
-| Live site, end-to-end check through the public URL | 35 checks; after the fixes below, all pass ([report](reports/production_check.md)) |
+| Live site, end-to-end check through the public URL | **35 of 35** on 2026-12-07 ([report](reports/production_check.md)); the answer fixes deployed since were spot-checked live |
 | Live answer time (Cloud Run, 2 vCPU, Gemini) | median **11.3 s** (was 14.8 s): retrieval 6.4 s, writer 1.2 s, checker 1.3 s, summary 1.4 s; every answer reports `timings` per stage |
-| Corpus freshness | current through the eCFR's own date (2026-12-03); checked daily by the site and weekly by CI |
+| Corpus freshness | current through the eCFR's own date (2026-12-04); checked daily by the site and weekly by CI |
 | Reranking latency, CPU → GPU | 2,282 → 139 ms per query, identical rankings |
 
-Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). They were measured before the out-of-scope fix below; a full re-run is pending Gemini quota. Red-team: [report](reports/redteam_permissions.md). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
+Answer metrics use Gemini `gemini-3.1-flash-lite` as writer and checker ([report](reports/answer_eval_gemini.md)). Full run of 2026-12-07, after rule completion and the list-item fixes; one run, and the writer varies from run to run. Three smaller follow-ups (a list item carries its lead-in; a cited parent provision counts as the paragraphs sent under it; the out-of-scope check) were checked by repeated questions, tests and on the live site; a full re-run stopped on the Gemini daily quota. Plain-language rescission is answered now, but from the H-9 model notice: rule 1026.23 is still not retrieved for it.
+
+How the answer metrics moved, one full run per change (details: [deployment walkthrough, section 5](docs/deployment_walkthrough.md#5-answer-quality-full-evaluation)):
+
+| Run | Change | Faithfulness | Abstention accuracy | Wrongly declined | Citation recall |
+|---|---|---|---|---|---|
+| 1 | first checked run | 0.637 | | 11 of 43 | |
+| 2 | checker sees dates | 0.871 | 0.898 | 3 of 43 | 0.700 |
+| 3 | checker sees headings and form names | 0.935 | 0.898 | 3 of 43 | 0.775 |
+| 4 | out-of-scope marks, rule completion | 0.913 | 0.898 | 5 of 43 | 0.895 |
+| 5 | lead-ins and list items | 0.911 | **0.959** | **1 of 43** | 0.869 |
+
+Red-team: [report](reports/redteam_permissions.md). Retrieval: [ablation](reports/retrieval_ablation.md); GPU: [benchmark](reports/rerank_device_benchmark.md).
 
 **Local models, no API key.** The same pipeline runs on a local model through Ollama, but small models are not good enough to write and check these answers. llama3 (8B) declined 21 of 43 answerable questions and had faithfulness 0.468 ([report](reports/answer_eval_ollama_llama3.md)). llama3.2 (3B) declined 40 of 41, marking almost every question as outside the three regulations ([report](reports/answer_eval_ollama_llama3.2.md)). The checks still did their job: unsupported sentences were removed rather than shown.
 
@@ -106,10 +119,13 @@ The first row is the case for version-aware retrieval. Without the date filter, 
 
 - **The golden set is small (49).** The target is around 200, with more as-of pairs and abstentions.
 - **Out-of-scope questions used to slip through.** Deposit insurance was answered "$250,000" from a sample disclosure in Reg E commentary. HMDA reporting was answered from Reg B commentary that describes Regulation C. Both are now marked and declined. In a repeated test (15 scope-sensitive questions, 3 asks each), out-of-scope questions were declined 16 of 16 times, up from 14 of 18. Answerable questions were wrongly declined 4 of 26 times, down from 7 of 27. The flags are pattern-based, so new phrasings can still get through.
+- **A rule split into a lead-in and its list items.** eCFR stores "... by more than:" and its items (6.5 / 8.5 points) as separate paragraphs. A writer citing the lead-in, or only the items, sent the checker half a rule, so correct answers were withheld (5 of 43 answerable questions wrongly declined). Now a lead-in carries its in-force items, an item carries its lead-in ("the threshold amount is $32,400" says it is for § 1026.35(c)(2)(ii), not the Truth in Lending exemption), an item retrieved alone brings its lead-in, and a citation named instead of its S# id counts as the passage sent. 1 of 43 wrongly declined in the next full run.
+- **A mention of another law is not that law.** HMDA questions were sometimes answered from Reg B comments that describe what Regulation C requires, and the checker accepted them, since the passage does say it. Now an answer is withheld when the question is about a law outside Z, B and E (and names none of them) and every passage it cites only mentions that law.
 - **The checker is a model, so it varies.** It used to reject correct sentences whose paragraph names a form only by cross-reference ("the disclosures required under paragraph (f)(1)(i)" instead of "Closing Disclosure"). It now sees each passage's headings and the forms that part of the section refers to. That took the correct rule from 4/5 to 5/5 accepted in repeated live checks, while both misattributions stayed rejected 0/5. Across the eval, removals fell from 15 to 7, most of them fair. Results are single runs with a varying writer. Next: one writer retry using the checker's reasons.
 - **Production found two citation misses.** On the live site, the Closing Disclosure timing and 1071 threshold questions cited commentary, because commentary filled all the writer's passages. Rule completion fixed both: they pass on the live site and cited the rule in 3 of 3 local repeats each. The full story, with the deployment failures, is in the [deployment walkthrough](docs/deployment_walkthrough.md).
 - **Regulation text has to be kept current.** The corpus is a snapshot of the eCFR, so the site measures how current it is against the eCFR's own version index, shows "current through" a date, warns answers dated after a version it lacks, and a weekly job fails when it falls behind; `deploy/refresh.ps1` catches it up. The first check found one missing version (an editorial change). Refreshing is still a manual step: running it unattended would need a deploy identity for CI.
 - **The live site lets visitors pick a role.** The roles and Example Bank documents are synthetic; a real deployment would take the role from authentication.
+- **Known answer gaps.** The TILA exemption amounts (one item per year in Comment 3(b)-3, not retrieved), plain-language rescission (answered from the H-9 model notice, not 1026.23) and error-resolution fees (rule not retrieved).
 - **Answers take about 11 s on the live site.** Most of it is reranking on 2 vCPUs. onnxruntime used to size its thread pool to the host's cores, which oversubscribed the container (2-core tests: 11–23 s with spikes to 53 s, against 7–9 s with 2 threads); the thread count now follows the CPU quota. Next levers: 4 vCPUs, or reranking 20 candidates instead of 30 after a recall check.
 - **The corpus is three regulations, and the index is in-process.** pgvector or OpenSearch can sit behind the same filter contract.
 - **Not built yet:** an MCP server. The red-team writer is scripted, so it tests what retrieval hands over, not how a live model behaves; a model cannot reveal a passage it was never sent.
